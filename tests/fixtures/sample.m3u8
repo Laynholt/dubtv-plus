@@ -7,4 +7,6 @@
 sample-00.ts
 #EXTINF:1.000000,
 sample-01.ts
+#EXTINF:1.000000,
+sample-02.ts
 #EXT-X-ENDLIST

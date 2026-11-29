@@ -3,7 +3,7 @@
 <main><h1>Тестовый тайтл</h1><span>Серия 2</span><div><video></video><button aria-label="Качество: 720p">720p</button></div></main><section id="panel"></section><ol id="results"></ol>
 <script>
 history.replaceState(null,'','/release/download-test');
-const release={slug:'download-test',titleRu:'Тестовый тайтл',episodes:[1,2].map(n=>({episodeNumber:n,videoUrlM3u8:`https://cdn.example/${n}/master.m3u8`}))};
+const release={slug:'download-test',titleRu:'Тестовый тайтл',episodes:[1,2].map(n=>({episodeNumber:n,videoUrlM3u8:`https://cdn.example/${n}/master.m3u8`,outroStart:n===1?1:null,outroEnd:n===1?2:null}))};
 const description='Длинный текст\nна русском языке';
 const payload=JSON.stringify([1,'1:T'+new TextEncoder().encode(description).length.toString(16)+','+description+'2:'+JSON.stringify({release})+'\n']);
 const metadata=document.createElement('script');metadata.type='application/json';metadata.textContent=`self.__next_f.push(${payload})`;document.body.append(metadata);
@@ -82,6 +82,12 @@ const qualityBadge=document.querySelector('[aria-label^="Качество: "]');
 document.querySelector('#dubtv-plus-download-current').click();await settled();
 check('Missing quality falls back to the nearest lower one',requests.some(u=>u.includes('/2/720p/a.ts'))&&document.querySelector('#dubtv-plus-download-progress [data-quality]').textContent==='720p · MP4');
 document.querySelector('#dubtv-plus-download-progress button').click();qualityBadge.textContent='720p';files.clear();
+document.querySelector('#dubtv-plus-download-open').click();await tick();
+const cutEnding=dialog.querySelector('[name=cutEnding]');cutEnding.click();
+check('OP/ED options are saved for the player arrow',JSON.parse(localStorage.getItem('dubtv-plus-download-skip')).cutEnding===true);
+writes=[];closed=0;requests=[];pick('1');dialog.querySelector('form').requestSubmit();await settled();
+check('Cutting the ending skips its marked segment',closed===1&&writes.length===2&&requests.some(u=>u.includes('/1/1080p/a.ts'))&&!requests.some(u=>u.endsWith('b.ts')));
+cutEnding.click();files.clear();dialog.querySelector('[data-cancel]').click();await tick();
 document.querySelector('#dubtv-plus-download-open').click();await tick();
 writes=[];closed=0;requests=[];pick('all');dialog.querySelector('form').requestSubmit();await settled();
 check('Whole title saves sequential episodes',closed===2&&writes.length===6&&requests.filter(u=>u.endsWith('master.m3u8')).length===2);
