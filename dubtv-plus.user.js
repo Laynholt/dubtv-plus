@@ -1079,9 +1079,9 @@ function createDownloadTools(panel) {
   const dialog = document.createElement('dialog');
   dialog.id = 'dubtv-plus-download'; dialog.className = 'dtvp-dialog';
   dialog.setAttribute('aria-label', 'Скачать серии');
-  dialog.innerHTML = '<form><h2>Скачать серии</h2><p data-title></p><label class="dtvp-field">Качество<select name="quality"><option value="max">Максимальное</option><option value="1080">1080p</option><option value="720">720p</option><option value="480">480p</option></select></label><fieldset class="dtvp-skip"><legend>Опенинг и эндинг</legend><div><label><input type="checkbox" name="marks">Отметить главами</label><label><input type="checkbox" name="cutOpening">Вырезать опенинг</label><label><input type="checkbox" name="cutEnding">Вырезать эндинг</label></div><small>Там, где сайт разметил опенинг и эндинг. Вырезается целыми фрагментами без перекодирования: по краям может остаться до 10 секунд, но серия не теряет ни кадра. Стрелка в плеере скачивает с этими же настройками.</small></fieldset><fieldset class="dtvp-episodes"><legend>Серии</legend><div class="dtvp-episode-tools"><span data-count></span><button type="button" data-all>Выбрать все</button><button type="button" data-none>Снять все</button></div><div class="dtvp-episode-list"></div></fieldset>' + progressMarkup + '<p role="status" aria-live="polite"></p><p class="dtvp-download-note">MP4 · На ПК — в выбранную папку. В Safari — по одной серии. При доступном временном хранилище лимита 256 МБ нет.</p><div class="dtvp-actions"><button type="button" data-cancel>Закрыть</button><a data-save hidden>Скачать файл</a><button type="button" data-next hidden>Продолжить</button><button type="submit" class="dtvp-primary">Скачать</button></div></form>';
+  dialog.innerHTML = '<form><h2>Скачать серии</h2><p data-title></p><section class="dtvp-queue" hidden><div class="dtvp-queue-heading"><strong>Очередь</strong><span data-summary></span></div>' + progressMarkup + '<ul class="dtvp-tasks"></ul><div class="dtvp-task-errors"></div><div class="dtvp-queue-actions"><button type="button" data-retry>Повторить ошибки</button><button type="button" data-clear>Очистить список</button><button type="button" data-stop>Остановить</button></div></section><label class="dtvp-field">Качество<select name="quality"><option value="max">Максимальное</option><option value="1080">1080p</option><option value="720">720p</option><option value="480">480p</option></select></label><fieldset class="dtvp-skip"><legend>Опенинг и эндинг</legend><div><label><input type="checkbox" name="marks">Отметить главами</label><label><input type="checkbox" name="cutOpening">Вырезать опенинг</label><label><input type="checkbox" name="cutEnding">Вырезать эндинг</label></div><small>Там, где сайт разметил опенинг и эндинг. Вырезается целыми фрагментами без перекодирования: по краям может остаться до 10 секунд, но серия не теряет ни кадра. Стрелка в плеере скачивает с этими же настройками.</small></fieldset><fieldset class="dtvp-episodes"><legend>Серии</legend><div class="dtvp-episode-tools"><span data-count></span><button type="button" data-all>Выбрать все</button><button type="button" data-none>Снять все</button></div><div class="dtvp-episode-list"></div></fieldset><p role="status" aria-live="polite"></p><p class="dtvp-download-note">MP4 · Серии качаются по одной. Во время загрузки можно добавлять серии и закрыть это окно: прогресс виден в углу. На ПК — в выбранную папку. В Safari каждую серию нужно сохранить, прежде чем начнётся следующая. При доступном временном хранилище лимита 256 МБ нет.</p><div class="dtvp-actions"><button type="button" data-cancel>Закрыть</button><a data-save hidden>Скачать файл</a><button type="button" data-next hidden>Продолжить</button><button type="submit" class="dtvp-primary">Скачать</button></div></form>';
   const toast = document.createElement('div'); toast.id = 'dubtv-plus-download-progress'; toast.hidden = true;
-  toast.innerHTML = '<div class="dtvp-transfer-title">Скачивание серии</div>' + progressMarkup + '<div role="status" aria-live="polite"></div><div class="dtvp-transfer-actions"><a hidden>Скачать файл</a><button type="button">Закрыть</button></div>';
+  toast.innerHTML = '<div class="dtvp-transfer-title">Скачивание серий</div>' + progressMarkup + '<div role="status" aria-live="polite"></div><div class="dtvp-transfer-actions"><a hidden>Скачать файл</a><button type="button" data-next hidden>Продолжить</button><button type="button" data-show>Очередь</button><button type="button" data-close>Закрыть</button></div>';
   const style = document.createElement('style');
   style.textContent = '#dubtv-plus-download-progress{position:fixed;top:16px;right:16px;z-index:10002;width:min(360px,calc(100vw - 32px));box-sizing:border-box;background:var(--color-surface,#141418);color:var(--color-text-primary,#f0f0f0);border:1px solid var(--color-border,#2a2a32);font:13px/1.5 system-ui;box-shadow:0 4px 24px #0006}#dubtv-plus-download-progress a{display:block;color:var(--color-primary-light,#f08a73);}#dubtv-plus-download-progress button{display:block;background:var(--color-surface-hover,#1c1c22);color:inherit;border:0;border-radius:6px;padding:6px 10px;font:inherit;cursor:pointer}#dubtv-plus-download-progress :focus-visible{outline:2px solid #f08a73;outline-offset:2px}';
   style.textContent += `
@@ -1093,6 +1093,16 @@ function createDownloadTools(panel) {
     #dubtv-plus-download .dtvp-episode-tools{display:flex;align-items:center;gap:8px;margin-bottom:8px}#dubtv-plus-download .dtvp-episode-tools [data-count]{flex:1;color:var(--color-text-secondary,#9a9aaa);font-size:12px}#dubtv-plus-download .dtvp-episode-tools button{padding:6px 10px;font-size:12px}
     #dubtv-plus-download .dtvp-episode-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:0 12px;max-height:220px;overflow:auto;padding:4px 12px;background:var(--color-background,#0a0a0c);border:1px solid var(--color-border,#2a2a32);border-radius:8px}
     #dubtv-plus-download .dtvp-episode-list label{margin:0;padding:7px 0;gap:8px;cursor:pointer}
+    #dubtv-plus-download .dtvp-queue{margin:0 0 20px}#dubtv-plus-download .dtvp-queue[hidden]{display:none!important}
+    #dubtv-plus-download .dtvp-queue-heading{display:flex;align-items:baseline;justify-content:space-between;gap:12px}#dubtv-plus-download .dtvp-queue-heading span{color:var(--color-text-secondary,#9a9aaa);font-size:12px}
+    #dubtv-plus-download .dtvp-tasks{list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0;padding:0;max-height:132px;overflow:auto}
+    #dubtv-plus-download .dtvp-tasks li{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:99px;background:var(--color-surface-hover,#1c1c22);font-size:12px;white-space:nowrap}
+    #dubtv-plus-download .dtvp-tasks li span{color:var(--color-text-secondary,#9a9aaa)}#dubtv-plus-download .dtvp-tasks li[data-status=running],#dubtv-plus-download .dtvp-tasks li[data-status=ready]{box-shadow:inset 0 0 0 1px var(--color-primary,#d6381c)}
+    #dubtv-plus-download .dtvp-tasks li[data-status=error]{background:#d6381c33}#dubtv-plus-download .dtvp-tasks li[data-status=skipped]{text-decoration:line-through;opacity:.7}
+    #dubtv-plus-download .dtvp-tasks li.dtvp-task-title{flex-basis:100%;background:none;padding:6px 0 0;font-weight:600;white-space:normal}
+    #dubtv-plus-download .dtvp-tasks button{padding:0 4px;background:none;border:0;line-height:1}
+    #dubtv-plus-download .dtvp-task-errors p{margin:10px 0 0;font-size:12px;line-height:1.5}#dubtv-plus-download .dtvp-task-errors button{margin:6px 8px 0 0;padding:4px 10px;font-size:12px}
+    #dubtv-plus-download .dtvp-queue-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}#dubtv-plus-download .dtvp-queue-actions button{padding:6px 10px;font-size:12px}
     #dubtv-plus-download .dtvp-download-note{font-size:12px;margin:16px 0 0;line-height:1.6}
     #dubtv-plus-download [data-title]{margin-bottom:20px}
     .dtvp-transfer{padding:16px;background:var(--color-background,#0a0a0c);border:1px solid var(--color-border,#2a2a32);border-radius:10px;margin-top:8px}
@@ -1127,18 +1137,25 @@ function createDownloadTools(panel) {
   const save = dialog.querySelector('[data-save]');
   const next = dialog.querySelector('[data-next]');
   const status = dialog.querySelector('[role=status]');
+  const queueBox = dialog.querySelector('.dtvp-queue');
+  const taskList = dialog.querySelector('.dtvp-tasks');
+  const errorList = dialog.querySelector('.dtvp-task-errors');
+  const [retryButton, clearButton, stopButton] = ['retry','clear','stop'].map(name => dialog.querySelector(`[data-${name}]`));
   const toastStatus = toast.querySelector('[role=status]');
   const toastSave = toast.querySelector('a');
-  const toastClose = toast.querySelector('button');
-  function showProgress(root, episode, index, total, quality, bytes, percent) {
-    const box = root.querySelector('.dtvp-transfer'); box.hidden = false;
-    box.querySelector('[data-episode]').textContent = `Серия ${episode.episodeNumber}`;
-    box.querySelector('[data-queue]').textContent = `${index + 1} из ${total}`;
-    box.querySelector('[data-quality]').textContent = `${quality ? `${quality}p` : 'Исходное качество'} · MP4`;
-    box.querySelector('[data-size]').textContent = `${(bytes / 1024 / 1024).toFixed(1)} МБ`;
-    box.querySelector('[data-percent]').textContent = percent === undefined ? '—' : `${percent}%`;
-    const bar = box.querySelector('progress');
-    if (percent === undefined) bar.removeAttribute('value'); else bar.value = percent;
+  const toastNext = toast.querySelector('[data-next]');
+  const toastClose = toast.querySelector('[data-close]');
+  function showProgress(episode, index, total, quality, bytes, percent) {
+    for (const box of [dialog, toast].map(root => root.querySelector('.dtvp-transfer'))) {
+      box.hidden = false;
+      box.querySelector('[data-episode]').textContent = `Серия ${episode.episodeNumber}`;
+      box.querySelector('[data-queue]').textContent = `${index + 1} из ${total}`;
+      box.querySelector('[data-quality]').textContent = `${quality ? `${quality}p` : 'Исходное качество'} · MP4`;
+      box.querySelector('[data-size]').textContent = `${(bytes / 1024 / 1024).toFixed(1)} МБ`;
+      box.querySelector('[data-percent]').textContent = percent === undefined ? '—' : `${percent}%`;
+      const bar = box.querySelector('progress');
+      if (percent === undefined) bar.removeAttribute('value'); else bar.value = percent;
+    }
   }
   function positionToast() {
     const fullscreen = document.fullscreenElement;
@@ -1153,31 +1170,81 @@ function createDownloadTools(panel) {
   quick.innerHTML = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M5 17v4h14v-4"/></svg>';
   open.prepend(quick.firstElementChild.cloneNode(true));
   quick.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;width:36px;height:40px;flex-shrink:0';
-  let release, releasePath, loading, attemptedPath, operation, pendingSave, blobUrl, quickMode = false, opening = 0, cachedFile, completedFile, browserHandoff=false, recoveryError='';
+  let release, releasePath, loading, attemptedPath, pendingSave, blobUrl, opening = 0, cachedFile, completedFile, browserHandoff=false, recoveryError='';
+  // A task is one episode with the quality and OP/ED choice it was added with.
+  let tasks = [], current, draining = false, stopped = false, folder, toastDismissed = true, lastStatus = '';
   const recovery = cleanupDownloadCaches().catch(error=>{recoveryError=error.message;});
+  const pending = () => tasks.some(task => task.status === 'waiting' || task.status === 'running');
+  const episodesText = n => `${n} ${n%10===1&&n%100!==11?'серия':n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?'серии':'серий'}`;
+  function setStatus(text) { lastStatus = status.textContent = toastStatus.textContent = text; }
   function controls() {
-    const busy = !!operation || !!completedFile;
-    if (start.hidden !== busy) start.hidden = busy;
-    for (const [element, disabled] of [[start,busy || !release || releasePath !== location.pathname || !episodeBoxes().some(box => box.checked)],[quick,busy || !release || releasePath !== location.pathname],[episodeChoice,busy || !!loading],[qualityChoice,busy || !!loading],[skipChoice,busy]]) {
+    const ready = !!release && releasePath === location.pathname;
+    for (const [element, disabled] of [[start,!ready || !!loading || !episodeBoxes().some(box => box.checked)],[quick,!ready],[episodeChoice,!!loading],[qualityChoice,!!loading]]) {
       if (element.disabled !== disabled) element.disabled = disabled;
     }
-    if(open.disabled!==busy)open.disabled=busy;
-    for (const element of [close,toastClose]) { const text = operation ? 'Отменить' : 'Закрыть'; if (element.textContent !== text) element.textContent = text; }
+    const label = draining ? 'В очередь' : 'Скачать'; if (start.textContent !== label) start.textContent = label;
+    const closeLabel = pending() ? 'Остановить' : 'Закрыть'; if (toastClose.textContent !== closeLabel) toastClose.textContent = closeLabel;
+    const hidden = dialog.open || toastDismissed;
+    if (toast.hidden !== hidden) toast.hidden = hidden;
+    if (!hidden) positionToast();
+  }
+  const STATES = {waiting:'ждёт', running:'качается', ready:'сохраните файл', done:'готово', error:'ошибка', skipped:'пропущена'};
+  function button(text, action, label) { const element = document.createElement('button'); element.type = 'button'; element.textContent = text; if (label) element.setAttribute('aria-label', label); element.onclick = action; return element; }
+  function render() {
+    const count = name => tasks.filter(task => task.status === name).length;
+    queueBox.hidden = !tasks.length;
+    if (!tasks.length) for (const root of [dialog, toast]) root.querySelector('.dtvp-transfer').hidden = true;
+    if (current) for (const label of document.querySelectorAll('#dubtv-plus-download [data-queue], #dubtv-plus-download-progress [data-queue]')) label.textContent = `${tasks.indexOf(current.task) + 1} из ${tasks.length}`;
+    dialog.querySelector('[data-summary]').textContent = tasks.length ? `Готово ${count('done')} из ${tasks.length}${count('error') ? ` · ошибок: ${count('error')}` : ''}` : '';
+    const titles = new Set(tasks.map(task => task.title)), items = []; let title;
+    for (const task of tasks) {
+      if (titles.size > 1 && task.title !== title) { const heading = document.createElement('li'); heading.className = 'dtvp-task-title'; heading.textContent = title = task.title; items.push(heading); }
+      const item = document.createElement('li'), state = document.createElement('span'), number = task.episode.episodeNumber;
+      item.dataset.status = task.status; state.textContent = '· ' + STATES[task.status];
+      item.append(`Серия ${number}`, state);
+      if (task.status === 'waiting') item.append(button('✕', () => { tasks = tasks.filter(t => t !== task); render(); }, `Убрать серию ${number} из очереди`));
+      items.push(item);
+    }
+    taskList.replaceChildren(...items);
+    errorList.replaceChildren(...tasks.filter(task => task.status === 'error').map(task => {
+      const line = document.createElement('p');
+      line.append(`Серия ${task.episode.episodeNumber}: ${task.error}`, document.createElement('br'), button('Повторить', () => retry([task])), button('Пропустить', () => { task.status = 'skipped'; render(); }));
+      return line;
+    }));
+    retryButton.disabled = !count('error');
+    clearButton.disabled = !tasks.some(task => ['done','error','skipped'].includes(task.status));
+    stopButton.disabled = !draining;
+    for (const element of [next, toastNext]) element.textContent = count('waiting') ? 'Продолжить' : 'Готово';
+    controls();
   }
   async function clearBlob() {
     if (blobUrl) URL.revokeObjectURL(blobUrl);
     browserHandoff=false;
-    blobUrl = completedFile = undefined; save.hidden = next.hidden = toastSave.hidden = true;
+    blobUrl = completedFile = undefined; save.hidden = next.hidden = toastSave.hidden = toastNext.hidden = true;
     save.removeAttribute('href'); toastSave.removeAttribute('href');
     const previous=cachedFile;cachedFile=undefined;await previous?.remove();controls();
   }
-  function cleanupWarning(error){const message='Не удалось очистить временные данные. Перезагрузите страницу для повторной очистки. '+error.message;status.textContent=toastStatus.textContent=message;}
-  function stop() { operation?.abort(); pendingSave?.(); pendingSave = undefined; clearBlob().catch(cleanupWarning); }
+  function cleanupWarning(error){setStatus('Не удалось очистить временные данные. Перезагрузите страницу для повторной очистки. '+error.message);}
+  // Stops the running episode and drops the waiting ones; finished and failed ones stay listed.
+  function stop() {
+    stopped = draining;
+    tasks = tasks.filter(task => task.status !== 'waiting' && task !== current?.task);
+    current?.controller.abort(); pendingSave?.(false); pendingSave = undefined;
+    clearBlob().catch(cleanupWarning); render();
+  }
+  function retry(list) { for (const task of list) Object.assign(task, {status:'waiting', error:''}); stopped = false; toastDismissed = false; render(); drain(); }
+  retryButton.onclick = () => retry(tasks.filter(task => task.status === 'error'));
+  clearButton.onclick = () => { tasks = tasks.filter(task => !['done','error','skipped'].includes(task.status)); render(); };
+  stopButton.onclick = stop;
   const keepExport=()=>!!completedFile&&browserHandoff;
-  window.addEventListener('pagehide',()=>{if(!keepExport())stop();});
+  window.addEventListener('pagehide',()=>{
+    // The browser may still be reading a handed-off file; keep it, the rest of the queue ends with the page.
+    if(keepExport()){tasks=tasks.filter(task=>task.status!=='waiting');return;}
+    const cleanup=current?.clean;stop();cleanup?.().catch(()=>{});
+  });
   // The site reloads the whole page when a title opens, which ends the download; meanwhile links open in a new tab.
   document.addEventListener('click', event => {
-    if (!operation && !completedFile || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    if (!draining && !completedFile || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     const link = event.target.closest?.('a[href]');
     if (!link || toast.contains(link) || dialog.contains(link) || link.hasAttribute('download') || link.target && link.target !== '_self') return;
     const url = new URL(link.href, location.href);
@@ -1186,11 +1253,15 @@ function createDownloadTools(panel) {
     window.open(url.href, '_blank', 'noopener');
     if (!toast.hidden && !toastStatus.textContent) toastStatus.textContent = 'Пока идёт загрузка, ссылки открываются в новой вкладке.';
   }, true);
-  window.addEventListener('beforeunload', event => { if (operation || completedFile) event.preventDefault(); });
-  close.onclick = () => { if (!quickMode) stop(); dialog.close(); };
-  toastClose.onclick = () => { stop(); toast.hidden = true; };
-  dialog.addEventListener('cancel', () => { if (!quickMode) stop(); });
-  dialog.addEventListener('close', () => { if (!quickMode) stop(); });
+  window.addEventListener('beforeunload', event => { if (draining || completedFile) event.preventDefault(); });
+  // Closing the window never touches the queue; only «Остановить» does.
+  close.onclick = () => dialog.close();
+  dialog.addEventListener('close', () => { if (!draining) toastDismissed = true; controls(); });
+  toast.querySelector('[data-show]').onclick = () => open.click();
+  toastClose.onclick = () => {
+    if (pending()) stop(); else { pendingSave?.(browserHandoff); pendingSave = undefined; }
+    toastDismissed = true; controls();
+  };
   async function prepare(force = false) {
     const path = location.pathname;
     if (release && releasePath === path) return release;
@@ -1215,10 +1286,9 @@ function createDownloadTools(panel) {
     return request.promise;
   }
   open.addEventListener('click', async () => {
-    if (operation || completedFile) return;
     const generation = ++opening;
-    await clearBlob().catch(cleanupWarning); toast.hidden = true; dialog.querySelector('.dtvp-transfer').hidden = true; episodeList.replaceChildren(); countEpisodes(); qualityChoice.value = 'max';
-    dialog.querySelector('[data-title]').textContent = ''; status.textContent = 'Загружаю список серий…'; dialog.showModal(); controls();
+    episodeList.replaceChildren(); countEpisodes();
+    dialog.querySelector('[data-title]').textContent = ''; status.textContent = 'Загружаю список серий…'; if (!dialog.open) dialog.showModal(); render();
     const path = location.pathname;
     try {
       const data = await prepare(true);
@@ -1232,138 +1302,158 @@ function createDownloadTools(panel) {
         label.append(box, `Серия ${episode.episodeNumber}`); episodeList.append(label);
       }
       countEpisodes();
-      status.textContent = '';
+      status.textContent = lastStatus;
     } catch (error) { if (dialog.open && generation === opening) status.textContent = error.name === 'AbortError' ? 'Список серий не загрузился. Попробуйте снова.' : error.message; }
     finally { if (generation === opening) controls(); }
   });
   function browserSave(){
-    browserHandoff=true;
-    if(pendingSave){next.hidden=false;status.textContent='После сохранения MP4 нажмите «Продолжить».';}
-    else toastStatus.textContent='Сохраните файл в меню браузера. После завершения загрузки можно закрыть этот индикатор.';
+    browserHandoff=true;next.hidden=toastNext.hidden=false;render();
+    setStatus(`После сохранения MP4 нажмите «${next.textContent}».`);
   }
   for(const link of [save,toastSave])link.addEventListener('click',event=>{if(!completedFile)event.preventDefault();else browserSave();});
-  next.onclick = () => { save.hidden = next.hidden = true; pendingSave?.(); pendingSave = undefined; };
-  async function run(episodes, quality, direct = false) {
-    if (operation || completedFile || !release || releasePath !== location.pathname || !episodes.length) return;
-    quickMode = direct;
-    const targetStatus = direct ? toastStatus : status;
-    const targetRoot = direct ? toast : dialog;
-    targetRoot.querySelector('.dtvp-transfer').hidden = true;
-    if (direct) { positionToast(); toast.hidden = false; }
-    const controller = new AbortController(); operation = controller; controls(); targetStatus.textContent = 'Подготовка загрузки…';
-    let writable, createdFile, directory, transmuxer, cache, acquiring=false, storageError='';
-    const choice = skip;
-    let cleanup;
+  for (const element of [next, toastNext]) element.onclick = () => { save.hidden = next.hidden = toastSave.hidden = toastNext.hidden = true; pendingSave?.(true); pendingSave = undefined; };
+  function enqueue(episodes, quality) {
+    if (!release || releasePath !== location.pathname || !episodes.length) return;
+    const title = release.title, same = (task, episode) => task.title === title && task.episode.episodeNumber === episode.episodeNumber;
+    const added = episodes.filter(episode => !tasks.some(task => same(task, episode) && ['waiting','running','ready'].includes(task.status)));
+    toastDismissed = false;
+    if (!added.length) { setStatus(episodes.length > 1 ? 'Эти серии уже в очереди.' : 'Эта серия уже в очереди.'); render(); return; }
+    // The picker needs the click's user activation, so it opens before any await; one folder serves the whole page.
+    if (typeof window.showDirectoryPicker === 'function' && !folder) { folder = window.showDirectoryPicker({mode:'readwrite'}); folder.catch(() => {}); }
+    if (!draining) tasks = [];
+    tasks = tasks.filter(task => !added.some(episode => same(task, episode)));
+    tasks.push(...added.map(episode => ({episode, title, quality, choice:skip, status:'waiting', error:''})));
+    stopped = false;
+    if (draining) setStatus(`Добавлено в очередь: ${episodesText(added.length)}.`);
+    render(); drain();
+  }
+  async function drain() {
+    if (draining) return;
+    draining = true; render();
+    await recovery;
+    let lastError = '', notice = '';
+    for (let task; (task = tasks.find(t => t.status === 'waiting'));) {
+      const controller = new AbortController(); current = {task, controller};
+      task.status = 'running'; render();
+      try { await download(task, controller.signal); task.status = 'done'; }
+      catch (error) {
+        if (controller.signal.aborted) tasks = tasks.filter(t => t !== task);
+        // Without a folder every waiting episode would fail the same way.
+        else if (error.code === 'folder') { folder = undefined; notice = error.message; tasks = tasks.filter(t => t.status !== 'waiting' && t !== task); }
+        else { Object.assign(task, {status:'error', error:error.message}); lastError = `серия ${task.episode.episodeNumber} — ${error.message}`; }
+      } finally { current = undefined; await clearBlob().catch(cleanupWarning); }
+      render();
+    }
+    draining = false;
+    const done = tasks.filter(t => t.status === 'done').length, errors = tasks.filter(t => t.status === 'error').length;
+    setStatus(stopped ? 'Загрузка остановлена.' : errors ? `${done ? `Скачано серий: ${done}. ` : ''}Не удалось скачать: ${lastError || 'см. очередь'}${errors > 1 ? ` (всего ошибок: ${errors})` : ''}` : notice || `Готово. Скачано серий: ${done}.`);
+    render();
+  }
+  async function download(task, signal) {
+    const {episode, quality, choice} = task, progress = (...args) => showProgress(episode, tasks.indexOf(task), tasks.length, ...args);
+    let writable, createdFile, directory, transmuxer, cache, acquiring=false, storageError='', cleanup;
     const clean = () => acquiring || !cache&&!writable&&!createdFile ? Promise.resolve() : cleanup ??= cache ? cache.remove() : cleanupDownloadFile(writable, directory, createdFile);
-    // shortcut: pagehide cleanup is best effort; a browser shutdown can interrupt asynchronous deletion.
-    const leave = () => { if(keepExport())return;stop(); clean().catch(() => {}); };
-    window.addEventListener('pagehide', leave);
-    const baseName = release.title.replace(/[<>:"/\\|?*\x00-\x1f]/g, '_').replace(/[. ]+$/g,'').slice(0,100) || 'DubTV';
+    current.clean = clean;
+    const baseName = task.title.replace(/[<>:"/\\|?*\x00-\x1f]/g, '_').replace(/[. ]+$/g,'').slice(0,100) || 'DubTV';
     try {
-      // Pickers must run before fetching to retain user activation; quick download has no custom dialog.
-      if (typeof window.showDirectoryPicker === 'function') directory = await window.showDirectoryPicker({mode:'readwrite'});
-      await clearBlob();await recovery;
-      controller.signal.throwIfAborted();
-      for (let index = 0; index < episodes.length; index++) {
-        controller.signal.throwIfAborted();
-        const episode = episodes[index];
-        showProgress(targetRoot, episode, index, episodes.length, quality === 'max' ? 0 : Number(quality), 0);
-        targetStatus.textContent = 'Подготовка видео…';
-        const masterUrl = await downloadEpisodeUrl(episode, controller.signal);
-        let playlist = parseDownloadPlaylist(await downloadRead(masterUrl, controller.signal, true, 2*1024*1024), masterUrl);
-        let actualQuality = quality === 'max' ? 0 : Number(quality);
-        if (playlist.variants) {
-          // Like the player: the nearest lower quality, else the lowest available.
-          const variant = quality === 'max' ? playlist.variants[0] : playlist.variants.find(v => v.height <= Number(quality)) ?? playlist.variants.at(-1);
-          actualQuality = variant.height;
-          playlist = parseDownloadPlaylist(await downloadRead(variant.url, controller.signal, true, 2*1024*1024), variant.url);
-        }
-        if (!playlist.segments) throw new Error('Вложенные плейлисты не поддерживаются.');
-        showProgress(targetRoot, episode, index, episodes.length, actualQuality, 0, 0);
-        targetStatus.textContent = '';
-        const name = `${baseName} - ${String(episode.episodeNumber).padStart(2,'0')}${actualQuality ? ` - ${actualQuality}p` : ''}.mp4`;
-        let file;acquiring=true;
-        try{
-        if (directory) {
-          try { await directory.getFileHandle(name); throw new Error(`Файл «${name}» уже существует. Выберите другую папку.`); }
-          catch (error) { if (error.name !== 'NotFoundError') throw error; }
-          controller.signal.throwIfAborted(); file = await directory.getFileHandle(name, {create:true}); createdFile = name;
-        }
-        controller.signal.throwIfAborted(); if (file) writable = await file.createWritable();
-        if(!file)cache=await createDownloadCache(reason=>{storageError=reason;});
-        }finally{acquiring=false;}
-        controller.signal.throwIfAborted();
-        const plan = downloadSkipPlan(episode, playlist.durations, choice);
-        const chunks = []; let size = 0, init, output = [];
-        const collect = data => {
-          if (!init) {
-            setDownloadDuration(data.initSegment, plan.duration); init = addDownloadChapters(data.initSegment, plan.chapters);
-            // Keep track metadata outside temporary storage until the browser file is assembled.
-            if (writable) output.push(init); else size += init.length;
-          }
-          output.push(data.data);
-        };
-        for (let i = 0; i < playlist.segments.length; i++) {
-          if (!plan.keep[i]) { transmuxer?.dispose(); transmuxer = undefined; continue; }
-          // mux.js ignores a new base time mid-stream, so each run of kept segments gets its own transmuxer; the first init segment stays.
-          if (!transmuxer) { transmuxer = new muxmp4.Transmuxer({remux:true, baseMediaDecodeTime:Math.round(plan.starts[i]*90000)}); transmuxer.on('data', collect); }
-          const bytes = await downloadRead(playlist.segments[i], controller.signal);
-          controller.signal.throwIfAborted(); output = []; transmuxer.push(bytes); transmuxer.flush();
-          for (const part of output) {
-            size += part.length;
-            if (!writable && !cache && size > 256*1024*1024) throw new Error(`Временное хранилище недоступно, а серия больше 256 МБ. Выберите меньшее качество. ${storageError}`);
-            if (writable) await writable.write(part); else if(cache)await cache.write(part);else chunks.push(part);
-          }
-          showProgress(targetRoot, episode, index, episodes.length, actualQuality, size, Math.round((i+1)/playlist.segments.length*100));
-        }
-        transmuxer?.dispose(); transmuxer = undefined;
-        controller.signal.throwIfAborted(); if (!init || size <= init.length) throw new Error('Не удалось собрать MP4 из видео и звука.');
-        targetStatus.textContent = 'Сохранение MP4…';
-        if (writable) { await writable.close(); writable = undefined; createdFile = undefined; }
-        else {
-          const completed=cache?await cache.finish():new Blob(chunks,{type:'video/mp4'});chunks.length=0;
-          controller.signal.throwIfAborted();
-          if(completed.size+init.length!==size)throw Error(`Временный файл записался не полностью (${cache?.kind??'память'}: ожидалось ${size-init.length} байт, записано ${completed.size}). Повторите загрузку.`);
-          completedFile=new File([init,completed],name,{type:'application/octet-stream'});
-          const header=new Uint8Array(await completedFile.slice(0,init.length).arrayBuffer());
-          if(completedFile.size!==size||header.length!==init.length||!header.every((byte,index)=>byte===init[index]))throw Error('Не удалось сохранить заголовок MP4. Повторите загрузку.');
-          controller.signal.throwIfAborted();
-          blobUrl=URL.createObjectURL(completedFile);cachedFile=cache;cache=undefined;
-          const link=direct?toastSave:save;link.href=blobUrl;link.download=completedFile.name;link.hidden=false;
-          targetStatus.textContent='MP4 готов. Нажмите «Скачать файл».'+(recoveryError?' Не удалось очистить прежние временные данные: '+recoveryError:'');
-          if(!direct) { await new Promise(resolve => { pendingSave = resolve; }); controller.signal.throwIfAborted(); await clearBlob(); }
-        }
+      if (typeof window.showDirectoryPicker === 'function' && folder) {
+        try { directory = await folder; }
+        catch (error) { signal.throwIfAborted(); throw Object.assign(new Error(error.name === 'AbortError' ? 'Папка не выбрана, серии убраны из очереди.' : error.message), {code:'folder'}); }
       }
-      if(!blobUrl)targetStatus.textContent = `Готово. Скачано серий: ${episodes.length}.`;
+      signal.throwIfAborted();
+      progress(quality === 'max' ? 0 : Number(quality), 0);
+      setStatus('Подготовка видео…');
+      const masterUrl = await downloadEpisodeUrl(episode, signal);
+      let playlist = parseDownloadPlaylist(await downloadRead(masterUrl, signal, true, 2*1024*1024), masterUrl);
+      let actualQuality = quality === 'max' ? 0 : Number(quality);
+      if (playlist.variants) {
+        // Like the player: the nearest lower quality, else the lowest available.
+        const variant = quality === 'max' ? playlist.variants[0] : playlist.variants.find(v => v.height <= Number(quality)) ?? playlist.variants.at(-1);
+        actualQuality = variant.height;
+        playlist = parseDownloadPlaylist(await downloadRead(variant.url, signal, true, 2*1024*1024), variant.url);
+      }
+      if (!playlist.segments) throw new Error('Вложенные плейлисты не поддерживаются.');
+      progress(actualQuality, 0, 0);
+      setStatus('');
+      const name = `${baseName} - ${String(episode.episodeNumber).padStart(2,'0')}${actualQuality ? ` - ${actualQuality}p` : ''}.mp4`;
+      let file;acquiring=true;
+      try{
+      if (directory) {
+        try { await directory.getFileHandle(name); throw new Error(`Файл «${name}» уже есть в папке.`); }
+        catch (error) { if (error.name !== 'NotFoundError') throw error; }
+        signal.throwIfAborted(); file = await directory.getFileHandle(name, {create:true}); createdFile = name;
+      }
+      signal.throwIfAborted(); if (file) writable = await file.createWritable();
+      if(!file)cache=await createDownloadCache(reason=>{storageError=reason;});
+      }finally{acquiring=false;}
+      signal.throwIfAborted();
+      const plan = downloadSkipPlan(episode, playlist.durations, choice);
+      const chunks = []; let size = 0, init, output = [];
+      const collect = data => {
+        if (!init) {
+          setDownloadDuration(data.initSegment, plan.duration); init = addDownloadChapters(data.initSegment, plan.chapters);
+          // Keep track metadata outside temporary storage until the browser file is assembled.
+          if (writable) output.push(init); else size += init.length;
+        }
+        output.push(data.data);
+      };
+      for (let i = 0; i < playlist.segments.length; i++) {
+        if (!plan.keep[i]) { transmuxer?.dispose(); transmuxer = undefined; continue; }
+        // mux.js ignores a new base time mid-stream, so each run of kept segments gets its own transmuxer; the first init segment stays.
+        if (!transmuxer) { transmuxer = new muxmp4.Transmuxer({remux:true, baseMediaDecodeTime:Math.round(plan.starts[i]*90000)}); transmuxer.on('data', collect); }
+        const bytes = await downloadRead(playlist.segments[i], signal);
+        signal.throwIfAborted(); output = []; transmuxer.push(bytes); transmuxer.flush();
+        for (const part of output) {
+          size += part.length;
+          if (!writable && !cache && size > 256*1024*1024) throw new Error(`Временное хранилище недоступно, а серия больше 256 МБ. Выберите меньшее качество. ${storageError}`);
+          if (writable) await writable.write(part); else if(cache)await cache.write(part);else chunks.push(part);
+        }
+        progress(actualQuality, size, Math.round((i+1)/playlist.segments.length*100));
+      }
+      transmuxer?.dispose(); transmuxer = undefined;
+      signal.throwIfAborted(); if (!init || size <= init.length) throw new Error('Не удалось собрать MP4 из видео и звука.');
+      setStatus('Сохранение MP4…');
+      if (writable) { await writable.close(); writable = undefined; createdFile = undefined; return; }
+      const completed=cache?await cache.finish():new Blob(chunks,{type:'video/mp4'});chunks.length=0;
+      signal.throwIfAborted();
+      if(completed.size+init.length!==size)throw Error(`Временный файл записался не полностью (${cache?.kind??'память'}: ожидалось ${size-init.length} байт, записано ${completed.size}). Повторите загрузку.`);
+      completedFile=new File([init,completed],name,{type:'application/octet-stream'});
+      const header=new Uint8Array(await completedFile.slice(0,init.length).arrayBuffer());
+      if(completedFile.size!==size||header.length!==init.length||!header.every((byte,index)=>byte===init[index]))throw Error('Не удалось сохранить заголовок MP4. Повторите загрузку.');
+      signal.throwIfAborted();
+      blobUrl=URL.createObjectURL(completedFile);cachedFile=cache;cache=undefined;
+      for(const link of [save,toastSave]){link.href=blobUrl;link.download=completedFile.name;link.hidden=false;}
+      task.status='ready';render();
+      setStatus('MP4 готов. Нажмите «Скачать файл».'+(recoveryError?' Не удалось очистить прежние временные данные: '+recoveryError:''));
+      // Safari needs a tap per file, and the next episode would need the same storage, so the queue waits here.
+      const saved = await new Promise(resolve => { pendingSave = resolve; });
+      signal.throwIfAborted();
+      if (!saved) throw new Error('Файл не сохранён.');
     } catch (error) {
       let cleanupFailed = false;
       try { await clean(); } catch { cleanupFailed = true; }
-      targetStatus.textContent = controller.signal.aborted || error.name === 'AbortError' ? 'Загрузка отменена.' : `Не удалось скачать: ${error.message}`;
-      if (cleanupFailed) targetStatus.textContent += ' Браузер не разрешил удалить пустой файл — удалите его из папки вручную.';
-      await clearBlob().catch(cleanupWarning);
-    } finally { window.removeEventListener('pagehide', leave); transmuxer?.dispose(); operation = undefined; pendingSave = undefined; if (!direct) await clearBlob().catch(cleanupWarning); controls(); }
+      throw cleanupFailed && !signal.aborted ? new Error(`${error.message} Браузер не разрешил удалить пустой файл — удалите его из папки вручную.`) : error;
+    } finally { transmuxer?.dispose(); }
   }
   dialog.querySelector('form').addEventListener('submit', event => {
     event.preventDefault();
     if (!release) return;
     const chosen = new Set(episodeBoxes().filter(box => box.checked).map(box => box.value));
-    const episodes = release.episodes.filter(e => chosen.has(String(e.episodeNumber)));
-    run(episodes, qualityChoice.value);
+    enqueue(release.episodes.filter(e => chosen.has(String(e.episodeNumber))), qualityChoice.value);
   });
   quick.addEventListener('click', () => {
     if (!release) return;
     const episode = currentDownloadEpisode(release);
-    if (!episode) { toast.hidden = false; toastStatus.textContent = 'Не удалось определить текущую серию. Откройте выбор серий в настройках.'; return; }
+    if (!episode) { toastDismissed = false; setStatus('Не удалось определить текущую серию. Откройте выбор серий в настройках.'); controls(); return; }
     const badge = document.querySelector('main video, #main video')?.parentElement.querySelector('button[aria-label^="Качество: "]');
     const quality = badge?.textContent.trim().match(/^(\d+)p$/)?.[1] ?? 'max';
-    run([episode], quality, true);
+    enqueue([episode], quality);
   });
   return () => {
     const path = location.pathname;
+    // The queue keeps its own copy of each episode, so it outlives the page it was filled on.
     if ((releasePath && releasePath !== path) || (loading && loading.path !== path)) {
       loading?.controller.abort(); release = undefined; releasePath = undefined;
-      // A quick download keeps running in its toast; the modal dialog belongs to the page it was opened on.
-      if (!quickMode || !operation && !completedFile) { stop(); toast.hidden = true; }
       dialog.close();
     }
     open.hidden = !path.startsWith('/release/');
@@ -1373,7 +1463,7 @@ function createDownloadTools(panel) {
     else quick.remove();
     controls();
     if (!open.hidden && attemptedPath !== path) prepare().catch(error => { quick.title = error.message; });
-    if (release && releasePath === path) quick.title = 'Скачать текущую серию в выбранном качестве';
+    if (release && releasePath === path) quick.title = 'Добавить текущую серию в очередь загрузки';
   };
 }
 

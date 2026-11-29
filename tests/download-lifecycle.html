@@ -56,7 +56,7 @@ check('Browser handoff keeps its blob URL available on pagehide',!save.hidden&&s
 const bytes=new Uint8Array(await(await nativeFetch(save.href)).arrayBuffer());
 check('Browser download link still contains the complete MP4',bytes.length>1000&&String.fromCharCode(...bytes.slice(4,8))==='ftyp');
 check('Saved MP4 describes both video and audio tracks',muxmp4.probe.tracks(bytes).map(track=>track.type).sort().join(',')==='audio,video');
-toast.querySelector('button').click();await tick();await tick();
+toast.querySelector('[data-close]').click();await tick();await tick();
 check('Closing the indicator releases the temporary file and URL',JSON.stringify(await stored())===JSON.stringify(before)&&save.hidden&&!save.hasAttribute('href'));
 const nativeDirectory=navigator.storage.getDirectory;navigator.storage.getDirectory=undefined;
 quick.click();await waitFor(()=>!save.hidden);save.click();await tick();
@@ -64,7 +64,7 @@ check('IndexedDB fallback also offers a normal binary download',!save.hidden&&do
 const databaseBytes=new Uint8Array(await(await nativeFetch(save.href)).arrayBuffer());
 check('IndexedDB export retains the MP4 header and both tracks',String.fromCharCode(...databaseBytes.slice(4,8))==='ftyp'&&muxmp4.probe.tracks(databaseBytes).map(track=>track.type).sort().join(',')==='audio,video');
 check('IndexedDB assembly preserves every MP4 byte from the file-backed reference',databaseBytes.length===bytes.length&&databaseBytes.every((byte,index)=>byte===bytes[index]));
-toast.querySelector('button').click();await tick();await tick();navigator.storage.getDirectory=nativeDirectory;
+toast.querySelector('[data-close]').click();await tick();await tick();navigator.storage.getDirectory=nativeDirectory;
 const db=await new Promise(resolve=>{const request=indexedDB.open('dubtv-plus-downloads',1);request.onsuccess=()=>resolve(request.result);});const keys=await new Promise(resolve=>{const tx=db.transaction('parts'),request=tx.objectStore('parts').getAllKeys();tx.oncomplete=()=>resolve(request.result);});db.close();
 check('Closing the IndexedDB download removes its temporary fragments',keys.length===0&&save.hidden);
 
@@ -74,6 +74,6 @@ try{
  quick.click();await waitFor(()=>toast.querySelector('[role=status]').textContent.includes('Не удалось скачать:'));
  check('Incomplete stored media is rejected before offering a download',save.hidden&&!save.hasAttribute('href')&&toast.querySelector('[role=status]').textContent.includes('записался не полностью'));
  check('Rejected media releases its temporary storage',JSON.stringify(await stored())===JSON.stringify(before));
-}finally{FileSystemFileHandle.prototype.getFile=nativeGetFile;toast.querySelector('button').click();}
+}finally{FileSystemFileHandle.prototype.getFile=nativeGetFile;toast.querySelector('[data-close]').click();}
 document.title=`${failed?'FAIL':'PASS'}: ${passed} passed, ${failed} failed`;
 </script></html>
