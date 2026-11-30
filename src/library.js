@@ -83,9 +83,16 @@ function createLibraryTools(panel, options) {
   style.textContent = `
     .dtvp-hidden-card{display:none!important}
     .dtvp-status{display:block;font:600 12px system-ui;color:#a8e5b7;padding:5px 0}
-    .dtvp-library-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0}
+    .dtvp-library-card{margin:12px 0;padding:12px 14px;border:1px solid var(--color-border,#2a2a32);border-radius:10px}
+    .dtvp-dialog .dtvp-library-card h3{margin:0 0 8px}.dtvp-dialog .dtvp-library-card label{margin:10px 0 0}
+    .dtvp-library-card p{margin:0;color:var(--color-text-secondary,#9a9aaa);font-size:13px;line-height:1.5}.dtvp-library-card>p{margin-bottom:8px}
+    .dtvp-library-line{display:flex;align-items:center;gap:10px;min-width:0}.dtvp-library-line>:first-child{flex:1 1 auto;min-width:0}.dtvp-library-line button{flex-shrink:0}
+    .dtvp-library-rows{max-height:220px;overflow-y:auto;overscroll-behavior:contain}
+    .dtvp-library-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--color-border,#2a2a32)}
+    .dtvp-library-row:first-child{border-top:0}
     .dtvp-library-row span{min-width:0;overflow-wrap:anywhere}.dtvp-library-row button{flex-shrink:0}
     #dtvp-hide-choice{width:100%;min-width:0;max-width:100%}
+    @media(max-width:420px){.dtvp-library-line{flex-wrap:wrap}.dtvp-library-line>:first-child{flex-basis:100%}}
     #dtvp-card-tools,#dtvp-card-tools *,#dtvp-genre-block,#dtvp-genre-block *{box-sizing:border-box}
     #dtvp-card-tools{position:fixed;z-index:10002;display:grid;gap:2px;width:190px;padding:4px;border:1px solid var(--color-border,#2a2a32);border-radius:8px;background:#141418ee;backdrop-filter:blur(12px);color:var(--color-text-primary,#f0f0f0);font-family:inherit;font-size:13px;font-weight:500;line-height:20px;box-shadow:0 4px 16px #0005}
     #dtvp-card-tools[hidden],#dtvp-card-tools [hidden],#dtvp-genre-block[hidden],#dtvp-genre-block [hidden]{display:none!important}
@@ -138,21 +145,29 @@ function createLibraryTools(panel, options) {
     .dtvp-native-genre-options>button:focus-visible,.dtvp-native-genre-toggle:focus-visible{outline:2px solid var(--color-primary-light,#f08a73);outline-offset:1px}
   `;
   document.head.append(style);
-  const heading = document.createElement('h3'); heading.textContent = 'Каталог и скрытые тайтлы'; panel.append(heading);
-  const completedLabel = document.createElement('label');
-  const completedInput = document.createElement('input'); completedInput.type = 'checkbox'; completedInput.id = 'dtvp-hide-completed'; completedInput.checked = hideCompleted;
-  completedLabel.append(completedInput,'Скрывать просмотренное в каталоге'); panel.append(completedLabel);
-  const state = document.createElement('p'); state.id = 'dtvp-list-state'; state.setAttribute('role','status'); panel.append(state);
+  // Three cards: list statuses, hiding a title from this page, and the titles already hidden.
+  const section = title => { const card = document.createElement('section'); card.className = 'dtvp-library-card'; const h = document.createElement('h3'); h.textContent = title; card.append(h); panel.append(card); return card; };
+  const line = (...items) => { const row = document.createElement('div'); row.className = 'dtvp-library-line'; row.append(...items); return row; };
+  const statusCard = section('Статусы из ваших списков');
+  const state = document.createElement('p'); state.id = 'dtvp-list-state'; state.setAttribute('role','status');
   const reload = makeButton('Обновить статусы', () => {
     loadLists();
     if (!catalog.size) { catalogAttempted=false; loadCatalog(); }
-  }); reload.id = 'dtvp-refresh-lists'; panel.append(reload);
-  const chooserLabel = document.createElement('label'); chooserLabel.className = 'dtvp-field'; chooserLabel.textContent = 'Не интересно — тайтл на этой странице';
-  const chooser = document.createElement('select'); chooser.id = 'dtvp-hide-choice'; chooserLabel.append(chooser); panel.append(chooserLabel);
-  const hideButton = makeButton('Скрыть выбранный тайтл', () => {
+  }); reload.id = 'dtvp-refresh-lists';
+  const completedLabel = document.createElement('label');
+  const completedInput = document.createElement('input'); completedInput.type = 'checkbox'; completedInput.id = 'dtvp-hide-completed'; completedInput.checked = hideCompleted;
+  completedLabel.append(completedInput,'Скрывать просмотренное в каталоге');
+  statusCard.append(line(state, reload), completedLabel);
+  const hideCard = section('Не интересно');
+  const chooser = document.createElement('select'); chooser.id = 'dtvp-hide-choice'; chooser.setAttribute('aria-label','Тайтл на этой странице');
+  const hideButton = makeButton('Скрыть', () => {
     const card = cards.find(c => c.slug === chooser.value); if (card) hide(card.slug,card.title);
-  }); hideButton.id = 'dtvp-hide-title'; panel.append(hideButton);
-  const hiddenList = document.createElement('div'); panel.append(hiddenList);
+  }); hideButton.id = 'dtvp-hide-title';
+  const hideHelp = document.createElement('p'); hideHelp.textContent = 'Тайтл с этой страницы пропадёт из каталога и подборок.';
+  hideCard.append(hideHelp, line(chooser, hideButton));
+  const hiddenCard = section('Скрытые тайтлы');
+  const hiddenTitle = hiddenCard.firstChild;
+  const hiddenList = document.createElement('div'); hiddenList.className = 'dtvp-library-rows'; hiddenCard.append(hiddenList);
   const action = makeButton('Не интересно', () => { if (hoverCard) hide(hoverCard.slug,hoverCard.title); });
   action.id = 'dtvp-card-action';
   const tools = document.createElement('div'); tools.id = 'dtvp-card-tools'; tools.hidden = true;
@@ -284,7 +299,9 @@ function createLibraryTools(panel, options) {
   completedInput.addEventListener('change', () => { hideCompleted = completedInput.checked; persist(); refresh(); });
   function showHidden() {
     hiddenList.replaceChildren();
-    const title = document.createElement('p'); title.textContent = `Скрыто: ${Object.keys(hidden).length}`; hiddenList.append(title);
+    const count = Object.keys(hidden).length;
+    hiddenTitle.textContent = count ? `Скрытые тайтлы · ${count}` : 'Скрытые тайтлы';
+    if (!count) { const empty = document.createElement('p'); empty.textContent = 'Пока ничего не скрыто.'; hiddenList.append(empty); }
     for (const [slug,name] of Object.entries(hidden)) {
       const row = document.createElement('div'); row.className = 'dtvp-library-row';
       const text = document.createElement('span'); text.textContent = name;

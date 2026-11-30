@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DubTV+
 // @namespace    dubtv-plus
-// @version      1.2.1
+// @version      1.3.0
 // @author       laynholt
 // @icon         data:image/svg+xml;base64,__ICON__
 // @homepageURL  https://github.com/Laynholt/dubtv-plus
@@ -69,6 +69,7 @@
     .dtvp-dialog *{box-sizing:border-box}.dtvp-dialog::backdrop{background:#0009}.dtvp-dialog h2{font-size:22px;font-weight:700;line-height:1.3;margin:0}.dtvp-dialog h3{font-size:15px;font-weight:600;line-height:1.4;margin:20px 0 12px}
     .dtvp-dialog label{display:flex;align-items:center;gap:12px;margin:14px 0;min-width:0}.dtvp-dialog .dtvp-field{display:flex;flex-direction:column;align-items:stretch;gap:8px}
     .dtvp-dialog button,.dtvp-dialog select,.dtvp-dialog input:not([type=checkbox]){background:var(--color-background,#0a0a0c);color:inherit;border:1px solid var(--color-border,#2a2a32);border-radius:8px;padding:9px 12px;font:inherit;min-width:0;max-width:100%;transition:background .15s,border-color .15s}
+    .dtvp-dialog select{appearance:none;padding-right:38px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%239a9aaa' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;background-size:12px 8px}
     .dtvp-dialog select,.dtvp-dialog input:not([type=checkbox]){width:100%}.dtvp-dialog input[type=checkbox]{appearance:auto;width:18px;height:18px;flex:0 0 18px;margin:0;accent-color:var(--color-primary,#d6381c)}.dtvp-dialog button{cursor:pointer;white-space:normal;background:var(--color-surface-hover,#1c1c22);border-color:transparent}.dtvp-dialog button:hover{background:#ffffff0d}.dtvp-dialog button:disabled{opacity:.5;cursor:default}
     .dtvp-dialog :focus-visible,#dubtv-plus-open:focus-visible,.dtvp-expand:focus-visible{outline:2px solid var(--color-primary-light,#f08a73);outline-offset:3px}
     .dtvp-dialog p{color:#9a9aaa;margin:12px 0;overflow-wrap:anywhere}.dtvp-dialog a{color:var(--color-primary-light,#f08a73);text-decoration:underline}.dtvp-dialog [hidden]{display:none!important}
@@ -76,7 +77,8 @@
     .dtvp-actions{justify-content:flex-end;margin-top:20px;flex-wrap:wrap}.dtvp-dialog .dtvp-primary{background:var(--color-primary,#d6381c);border-color:transparent;color:white}.dtvp-dialog .dtvp-primary:hover{background:#bd3018}
     .dtvp-tabs{display:flex;gap:6px;flex-wrap:wrap;padding-bottom:16px;border-bottom:1px solid var(--color-border,#2a2a32)}.dtvp-dialog [role=tab]{flex:1;padding:8px;font-size:13px;background:transparent;color:#9a9aaa}.dtvp-dialog [aria-selected=true]{background:#d6381c1a;border-color:transparent;color:var(--color-primary-light,#f08a73)}
     .dtvp-shortcuts{display:grid;grid-template-columns:max-content 1fr;gap:10px 16px}.dtvp-shortcuts dt{font-weight:600;color:var(--color-primary-light,#f08a73)}.dtvp-shortcuts dd{margin:0}
-    @media(max-width:420px){.dtvp-dialog{padding:18px}.dtvp-dialog [role=tab]{flex-basis:40%}.dtvp-heading{align-items:flex-start}}
+    .dtvp-tabs svg{display:none}.dtvp-icon-tabs .dtvp-tabs svg{display:block;margin:auto}.dtvp-icon-tabs .dtvp-tabs span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+    @media(max-width:420px){.dtvp-dialog{padding:18px}.dtvp-dialog:not(.dtvp-icon-tabs) .dtvp-tabs [role=tab]{flex-basis:30%}.dtvp-heading{align-items:flex-start}}
     #dubtv-plus-remaining{display:block;font:11px system-ui;color:white;white-space:nowrap;padding:0}
     #dubtv-plus-remaining[hidden]{display:none!important}
     #dubtv-plus-undo{position:absolute;bottom:95px;left:16px;z-index:35;padding:9px 12px;background:#141418ee;color:#fff;border:1px solid var(--color-border,#2a2a32);border-radius:6px;font:14px system-ui;cursor:pointer}
@@ -100,23 +102,28 @@
   settings.innerHTML = '<div class="dtvp-heading"><h2><img src="data:image/svg+xml;base64,__ICON__" alt="">Настройки</h2></div><div class="dtvp-tabs" role="tablist" aria-label="Разделы настроек"></div>';
   settings.querySelector('.dtvp-heading').append(button('Закрыть', () => settings.close()));
   const panels = {};
-  for (const [id, title] of [['player','Плеер'],['interface','Интерфейс'],['library','Каталог'],['about','О скрипте']]) {
+  const tabIcons = {player:'<path d="M7 4v16l13-8z"/>', interface:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/>', library:'<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>', downloads:'<path d="M12 3v12m-5-5 5 5 5-5M5 17v4h14v-4"/>', about:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>'};
+  for (const [id, title] of [['player','Плеер'],['interface','Интерфейс'],['library','Каталог'],['downloads','Загрузки'],['about','О скрипте']]) {
     const panel = document.createElement('section');
     panel.id = `dtvp-panel-${id}`; panel.setAttribute('role','tabpanel'); panel.setAttribute('aria-labelledby',`dtvp-tab-${id}`);
     panel.hidden = id !== 'player';
     const tab = button(title, () => {
-      for (const item of settings.querySelectorAll('[role=tab]')) {
+      for (const item of settings.querySelectorAll('.dtvp-tabs [role=tab]')) {
         const selected = item === tab;
         item.setAttribute('aria-selected',String(selected)); item.tabIndex = selected ? 0 : -1;
         document.getElementById(item.getAttribute('aria-controls')).hidden = !selected;
       }
+      panel.dispatchEvent(new Event('dtvp-show'));
     });
+    tab.title = title;
+    tab.innerHTML = '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + tabIcons[id] + '</svg><span></span>';
+    tab.lastChild.textContent = title;
     tab.id = `dtvp-tab-${id}`; tab.setAttribute('role','tab'); tab.setAttribute('aria-controls',panel.id);
     tab.setAttribute('aria-selected',String(!panel.hidden)); tab.tabIndex = panel.hidden ? -1 : 0;
     settings.querySelector('[role=tablist]').append(tab); settings.append(panel); panels[id] = panel;
   }
   settings.querySelector('[role=tablist]').addEventListener('keydown', event => {
-    const tabs = Array.from(settings.querySelectorAll('[role=tab]'));
+    const tabs = Array.from(settings.querySelectorAll('.dtvp-tabs [role=tab]'));
     const index = tabs.indexOf(event.target);
     if (index < 0 || !['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
     event.preventDefault();
@@ -143,6 +150,7 @@
   checkbox(panels.interface, 'shikimoriRip', 'Открывать Shikimori на shikimori.rip');
   checkbox(panels.interface, 'showListActions', 'Показывать «Добавить в…» на карточках', true);
   checkbox(panels.interface, 'showHideActions', 'Показывать «Не интересно» на карточках', true);
+  checkbox(panels.interface, 'tabIcons', 'Вкладки настроек только иконками');
   checkbox(panels.player, 'hotkeys', 'Горячие клавиши DubTV+', true);
   checkbox(panels.player, 'remaining', 'Реальное оставшееся время', true);
   checkbox(panels.player, 'undo', 'Предлагать отмену перемотки', true);
@@ -156,21 +164,23 @@
   height.addEventListener('change', () => { options.height = height.value; saveOptions(); refresh(); });
   heightLabel.append(height); panels.interface.append(heightLabel);
   const help = document.createElement('div');
-  help.innerHTML = '<h3>Горячие клавиши</h3><dl class="dtvp-shortcuts"><dt>X / C</dt><dd>Скорость −0,25× / +0,25×</dd><dt>G</dt><dd>Перейти к времени</dd><dt>Shift + ← / →</dt><dd>Предыдущая / следующая серия</dd><dt>T / Esc</dt><dd>Кинотеатр / выход</dd><dt>Z</dt><dd>Отменить перемотку</dd></dl><p>Работают и с русской раскладкой. В полях ввода клавиши не перехватываются.</p>';
+  help.innerHTML = '<h3>Горячие клавиши</h3><dl class="dtvp-shortcuts"><dt>X / C</dt><dd>Скорость −0,25× / +0,25×</dd><dt>G</dt><dd>Перейти к времени</dd><dt>Shift + ← / →</dt><dd>Предыдущая / следующая серия</dd><dt>T / Esc</dt><dd>Кинотеатр / выход</dd><dt>Z</dt><dd>Отменить перемотку</dd></dl>';
   panels.player.append(help);
-  panels.about.innerHTML = '<h3>DubTV+ · __VERSION__</h3><p>Автор: <a href="https://github.com/Laynholt" target="_blank" rel="noopener noreferrer">laynholt</a></p><p>Неофициальные улучшения DubTV для Violentmonkey.</p><p><a href="https://github.com/Laynholt/dubtv-plus" target="_blank" rel="noopener noreferrer">Исходный код</a> · <a href="https://github.com/Laynholt/dubtv-plus/releases" target="_blank" rel="noopener noreferrer">Релизы</a></p><p>Обновления из релизов проверяет Violentmonkey. Настройки и скрытые тайтлы сохраняются в этом браузере.</p>';
+  panels.about.innerHTML = '<h3>DubTV+ · __VERSION__</h3><p>Автор: <a href="https://github.com/Laynholt" target="_blank" rel="noopener noreferrer">laynholt</a></p><p>Неофициальные улучшения DubTV для Violentmonkey.</p><p><a href="https://github.com/Laynholt/dubtv-plus" target="_blank" rel="noopener noreferrer">Исходный код</a> · <a href="https://github.com/Laynholt/dubtv-plus/releases" target="_blank" rel="noopener noreferrer">Релизы</a></p>';
   const report = document.createElement('a'); report.textContent='Сообщить об ошибке'; report.id='dtvp-report-bug'; report.target='_blank'; report.rel='noopener noreferrer';
-  report.href='https://github.com/Laynholt/dubtv-plus/issues/new?'+new URLSearchParams({title:'[Ошибка] ',body:'### Устройство и версии\n- Устройство:\n- ОС и версия:\n- Браузер и версия:\n- Менеджер скриптов и версия:\n- DubTV+: __VERSION__\n\n### Ссылка на тайтл или страницу\n\n### Как повторить\n1. \n2. \n\n### Ожидаемое поведение\n\n### Что происходит\n\n### Скриншоты или видео\nПрикрепите файлы к этому сообщению или добавьте ссылки.\n'});
+  // The issue form fills version, page and browser from these params; refreshed on use because the page changes without reloads.
+  const reportLink = () => { report.href='https://github.com/Laynholt/dubtv-plus/issues/new?'+new URLSearchParams({template:'bug_report.yml',version:'__VERSION__',page:location.href,browser:navigator.userAgent}); };
+  reportLink(); report.addEventListener('pointerdown', reportLink); report.addEventListener('focus', reportLink);
   const sourceLinks=panels.about.querySelector('a[href$="/releases"]').parentElement;sourceLinks.append(' · ',report);
   document.body.append(settings);
-  const refreshDownloads = createDownloadTools(panels.player);
+  const refreshDownloads = createDownloadTools(panels.downloads, () => { if (!settings.open) settings.showModal(); document.getElementById('dtvp-tab-downloads').click(); });
   const refreshAutoplay = createAutoplayTools();
   const refreshReleaseLayout = createReleaseLayoutTools();
   const refreshLibrary = createLibraryTools(panels.library, options);
   let dragged = false;
   const openSettings = button('', event => {
     if (dragged && event.detail !== 0) { dragged = false; return; }
-    settings.showModal();
+    settings.showModal(); settings.querySelector('.dtvp-tabs [aria-selected=true]').click();
   });
   openSettings.innerHTML = '<img src="data:image/svg+xml;base64,__ICON__" alt="" draggable="false">';
   openSettings.id = 'dubtv-plus-open';
@@ -215,11 +225,6 @@
   window.addEventListener('resize', () => {
     const rect = openSettings.getBoundingClientRect(); placeButton(rect.left,rect.top);
   });
-  const positionHelp = document.createElement('p');
-  positionHelp.textContent = 'Кнопку DubTV+ можно перетаскивать. С клавиатуры: выделите её Tab и нажимайте Alt + стрелки.';
-  panels.interface.append(positionHelp, button('Вернуть кнопку на место', () => {
-    openSettings.removeAttribute('style'); delete options.buttonPosition; saveOptions();
-  }));
   const jump = document.createElement('dialog');
   jump.id = 'dubtv-plus-jump'; jump.className = 'dtvp-dialog';
   jump.setAttribute('aria-label', 'Перейти к времени');
@@ -550,6 +555,7 @@
       activeVideo = null; settings.close(); jump.close();
       document.querySelectorAll('.dtvp-collapsed-content').forEach(e => e.classList.remove('dtvp-collapsed-content'));
     }
+    settings.classList.toggle('dtvp-icon-tabs', options.tabIcons);
     refreshLibrary(); refreshDownloads(); refreshReleaseLayout(); refreshAutoplay();refreshPageInterface();
     let navigation = document.getElementById(navigationId);
     if (!onRelease()) {

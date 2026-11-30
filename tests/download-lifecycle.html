@@ -37,10 +37,10 @@ async function stored(){const root=await navigator.storage.getDirectory(),dir=aw
 const before=await stored(),refresh=integrated?()=>{}:createDownloadTools(document.querySelector('#panel'));refresh();await tick();
 const quick=document.querySelector('#dubtv-plus-download-current'),toast=document.querySelector('#dubtv-plus-download-progress'),save=toast.querySelector('a');
 if(integrated){
- document.querySelector('#dubtv-plus-open').click();document.querySelector('#dtvp-tab-player').click();document.querySelector('#dubtv-plus-download-open').click();await tick();
+ document.querySelector('#dubtv-plus-open').click();document.querySelector('#dtvp-tab-downloads').click();await tick();
  const dialog=document.querySelector('#dubtv-plus-download'),choice=dialog.querySelector('.dtvp-episodes'),boxes=[...choice.querySelectorAll('[name=episode]')];
- check('Download dialog opened from settings discovers and enables episode choices',dialog.open&&boxes.length===1&&!choice.disabled&&boxes[0].checked);
- dialog.querySelector('[data-cancel]').click();document.querySelector('#dubtv-plus-settings').close();await tick();
+ check('Downloads tab in settings discovers and enables episode choices',document.querySelector('#dubtv-plus-settings').open&&!document.querySelector('#dtvp-panel-downloads').hidden&&boxes.length===1&&!choice.disabled&&boxes[0].checked);
+ document.querySelector('#dubtv-plus-settings').close();await tick();
 }
 quick.click();await waitFor(()=>!save.hidden);
 if(deferred)check('Current site format resolves the selected stream through the authenticated API',streamRequests.length===1&&streamRequests[0].credentials==='same-origin'&&streamRequests[0].cache==='no-store');

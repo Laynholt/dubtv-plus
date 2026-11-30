@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DubTV+
 // @namespace    dubtv-plus
-// @version      1.2.1
+// @version      1.3.0
 // @author       laynholt
 // @icon         data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4Ij4KICA8cmVjdCB3aWR0aD0iMTI4IiBoZWlnaHQ9IjEyOCIgcng9IjI4IiBmaWxsPSIjMTgxODFjIi8+CiAgPGcgZm9udC1mYW1pbHk9IkFyaWFsLHNhbnMtc2VyaWYiIGZvbnQtd2VpZ2h0PSI5MDAiIGZvbnQtc2l6ZT0iMzkiIHRleHQtYW5jaG9yPSJtaWRkbGUiPgogICAgPGcgZmlsbD0iI2I4M2IyYiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMiAzKSI+PHRleHQgeD0iNjQiIHk9IjU2Ij5EVUI8L3RleHQ+PHRleHQgeD0iNDgiIHk9Ijk2Ij5UVjwvdGV4dD48L2c+CiAgICA8ZyBmaWxsPSIjZjRmMmVlIj48dGV4dCB4PSI2NCIgeT0iNTYiPkRVQjwvdGV4dD48dGV4dCB4PSI0OCIgeT0iOTYiPlRWPC90ZXh0PjwvZz4KICA8L2c+CiAgPHBhdGggZD0iTTk2IDcwdjI2bS0xMy0xM2gyNiIgc3Ryb2tlPSIjZmY2ODQyIiBzdHJva2Utd2lkdGg9IjgiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8L3N2Zz4K
 // @homepageURL  https://github.com/Laynholt/dubtv-plus
@@ -113,9 +113,16 @@ function createLibraryTools(panel, options) {
   style.textContent = `
     .dtvp-hidden-card{display:none!important}
     .dtvp-status{display:block;font:600 12px system-ui;color:#a8e5b7;padding:5px 0}
-    .dtvp-library-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0}
+    .dtvp-library-card{margin:12px 0;padding:12px 14px;border:1px solid var(--color-border,#2a2a32);border-radius:10px}
+    .dtvp-dialog .dtvp-library-card h3{margin:0 0 8px}.dtvp-dialog .dtvp-library-card label{margin:10px 0 0}
+    .dtvp-library-card p{margin:0;color:var(--color-text-secondary,#9a9aaa);font-size:13px;line-height:1.5}.dtvp-library-card>p{margin-bottom:8px}
+    .dtvp-library-line{display:flex;align-items:center;gap:10px;min-width:0}.dtvp-library-line>:first-child{flex:1 1 auto;min-width:0}.dtvp-library-line button{flex-shrink:0}
+    .dtvp-library-rows{max-height:220px;overflow-y:auto;overscroll-behavior:contain}
+    .dtvp-library-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--color-border,#2a2a32)}
+    .dtvp-library-row:first-child{border-top:0}
     .dtvp-library-row span{min-width:0;overflow-wrap:anywhere}.dtvp-library-row button{flex-shrink:0}
     #dtvp-hide-choice{width:100%;min-width:0;max-width:100%}
+    @media(max-width:420px){.dtvp-library-line{flex-wrap:wrap}.dtvp-library-line>:first-child{flex-basis:100%}}
     #dtvp-card-tools,#dtvp-card-tools *,#dtvp-genre-block,#dtvp-genre-block *{box-sizing:border-box}
     #dtvp-card-tools{position:fixed;z-index:10002;display:grid;gap:2px;width:190px;padding:4px;border:1px solid var(--color-border,#2a2a32);border-radius:8px;background:#141418ee;backdrop-filter:blur(12px);color:var(--color-text-primary,#f0f0f0);font-family:inherit;font-size:13px;font-weight:500;line-height:20px;box-shadow:0 4px 16px #0005}
     #dtvp-card-tools[hidden],#dtvp-card-tools [hidden],#dtvp-genre-block[hidden],#dtvp-genre-block [hidden]{display:none!important}
@@ -168,21 +175,29 @@ function createLibraryTools(panel, options) {
     .dtvp-native-genre-options>button:focus-visible,.dtvp-native-genre-toggle:focus-visible{outline:2px solid var(--color-primary-light,#f08a73);outline-offset:1px}
   `;
   document.head.append(style);
-  const heading = document.createElement('h3'); heading.textContent = 'Каталог и скрытые тайтлы'; panel.append(heading);
-  const completedLabel = document.createElement('label');
-  const completedInput = document.createElement('input'); completedInput.type = 'checkbox'; completedInput.id = 'dtvp-hide-completed'; completedInput.checked = hideCompleted;
-  completedLabel.append(completedInput,'Скрывать просмотренное в каталоге'); panel.append(completedLabel);
-  const state = document.createElement('p'); state.id = 'dtvp-list-state'; state.setAttribute('role','status'); panel.append(state);
+  // Three cards: list statuses, hiding a title from this page, and the titles already hidden.
+  const section = title => { const card = document.createElement('section'); card.className = 'dtvp-library-card'; const h = document.createElement('h3'); h.textContent = title; card.append(h); panel.append(card); return card; };
+  const line = (...items) => { const row = document.createElement('div'); row.className = 'dtvp-library-line'; row.append(...items); return row; };
+  const statusCard = section('Статусы из ваших списков');
+  const state = document.createElement('p'); state.id = 'dtvp-list-state'; state.setAttribute('role','status');
   const reload = makeButton('Обновить статусы', () => {
     loadLists();
     if (!catalog.size) { catalogAttempted=false; loadCatalog(); }
-  }); reload.id = 'dtvp-refresh-lists'; panel.append(reload);
-  const chooserLabel = document.createElement('label'); chooserLabel.className = 'dtvp-field'; chooserLabel.textContent = 'Не интересно — тайтл на этой странице';
-  const chooser = document.createElement('select'); chooser.id = 'dtvp-hide-choice'; chooserLabel.append(chooser); panel.append(chooserLabel);
-  const hideButton = makeButton('Скрыть выбранный тайтл', () => {
+  }); reload.id = 'dtvp-refresh-lists';
+  const completedLabel = document.createElement('label');
+  const completedInput = document.createElement('input'); completedInput.type = 'checkbox'; completedInput.id = 'dtvp-hide-completed'; completedInput.checked = hideCompleted;
+  completedLabel.append(completedInput,'Скрывать просмотренное в каталоге');
+  statusCard.append(line(state, reload), completedLabel);
+  const hideCard = section('Не интересно');
+  const chooser = document.createElement('select'); chooser.id = 'dtvp-hide-choice'; chooser.setAttribute('aria-label','Тайтл на этой странице');
+  const hideButton = makeButton('Скрыть', () => {
     const card = cards.find(c => c.slug === chooser.value); if (card) hide(card.slug,card.title);
-  }); hideButton.id = 'dtvp-hide-title'; panel.append(hideButton);
-  const hiddenList = document.createElement('div'); panel.append(hiddenList);
+  }); hideButton.id = 'dtvp-hide-title';
+  const hideHelp = document.createElement('p'); hideHelp.textContent = 'Тайтл с этой страницы пропадёт из каталога и подборок.';
+  hideCard.append(hideHelp, line(chooser, hideButton));
+  const hiddenCard = section('Скрытые тайтлы');
+  const hiddenTitle = hiddenCard.firstChild;
+  const hiddenList = document.createElement('div'); hiddenList.className = 'dtvp-library-rows'; hiddenCard.append(hiddenList);
   const action = makeButton('Не интересно', () => { if (hoverCard) hide(hoverCard.slug,hoverCard.title); });
   action.id = 'dtvp-card-action';
   const tools = document.createElement('div'); tools.id = 'dtvp-card-tools'; tools.hidden = true;
@@ -314,7 +329,9 @@ function createLibraryTools(panel, options) {
   completedInput.addEventListener('change', () => { hideCompleted = completedInput.checked; persist(); refresh(); });
   function showHidden() {
     hiddenList.replaceChildren();
-    const title = document.createElement('p'); title.textContent = `Скрыто: ${Object.keys(hidden).length}`; hiddenList.append(title);
+    const count = Object.keys(hidden).length;
+    hiddenTitle.textContent = count ? `Скрытые тайтлы · ${count}` : 'Скрытые тайтлы';
+    if (!count) { const empty = document.createElement('p'); empty.textContent = 'Пока ничего не скрыто.'; hiddenList.append(empty); }
     for (const [slug,name] of Object.entries(hidden)) {
       const row = document.createElement('div'); row.className = 'dtvp-library-row';
       const text = document.createElement('span'); text.textContent = name;
@@ -1074,38 +1091,55 @@ async function createDownloadFileCache(id) {
   }finally{if(workerURL)URL.revokeObjectURL(workerURL);}
 }
 
-function createDownloadTools(panel) {
+function createDownloadTools(panel, reveal) {
   const progressMarkup = '<section class="dtvp-transfer" hidden><div class="dtvp-transfer-heading"><strong data-episode></strong><span data-queue></span></div><div class="dtvp-transfer-details"><span data-quality></span><span data-size></span></div><div class="dtvp-transfer-meter"><progress max="100" aria-label="Загрузка текущей серии"></progress><span data-percent>—</span></div></section>';
-  const dialog = document.createElement('dialog');
-  dialog.id = 'dubtv-plus-download'; dialog.className = 'dtvp-dialog';
-  dialog.setAttribute('aria-label', 'Скачать серии');
-  dialog.innerHTML = '<form><h2>Скачать серии</h2><p data-title></p><section class="dtvp-queue" hidden><div class="dtvp-queue-heading"><strong>Очередь</strong><span data-summary></span></div>' + progressMarkup + '<ul class="dtvp-tasks"></ul><div class="dtvp-task-errors"></div><div class="dtvp-queue-actions"><button type="button" data-retry>Повторить ошибки</button><button type="button" data-clear>Очистить список</button><button type="button" data-stop>Остановить</button></div></section><label class="dtvp-field">Качество<select name="quality"><option value="max">Максимальное</option><option value="1080">1080p</option><option value="720">720p</option><option value="480">480p</option></select></label><fieldset class="dtvp-skip"><legend>Опенинг и эндинг</legend><div><label><input type="checkbox" name="marks">Отметить главами</label><label><input type="checkbox" name="cutOpening">Вырезать опенинг</label><label><input type="checkbox" name="cutEnding">Вырезать эндинг</label></div><small>Там, где сайт разметил опенинг и эндинг. Вырезается целыми фрагментами без перекодирования: по краям может остаться до 10 секунд, но серия не теряет ни кадра. Стрелка в плеере скачивает с этими же настройками.</small></fieldset><fieldset class="dtvp-episodes"><legend>Серии</legend><div class="dtvp-episode-tools"><span data-count></span><button type="button" data-all>Выбрать все</button><button type="button" data-none>Снять все</button></div><div class="dtvp-episode-list"></div></fieldset><p role="status" aria-live="polite"></p><p class="dtvp-download-note">MP4 · Серии качаются по одной. Во время загрузки можно добавлять серии и закрыть это окно: прогресс виден в углу. На ПК — в выбранную папку. В Safari каждую серию нужно сохранить, прежде чем начнётся следующая. При доступном временном хранилище лимита 256 МБ нет.</p><div class="dtvp-actions"><button type="button" data-cancel>Закрыть</button><a data-save hidden>Скачать файл</a><button type="button" data-next hidden>Продолжить</button><button type="submit" class="dtvp-primary">Скачать</button></div></form>';
+  const tip = (id, label) => `<button type="button" class="dtvp-tip" aria-controls="${id}" aria-expanded="false" aria-label="${label}">?</button>`;
+  const view = document.createElement('div');
+  view.id = 'dubtv-plus-download';
+  view.innerHTML = '<div class="dtvp-subtabs" role="tablist" aria-label="Загрузки"><button type="button" role="tab" id="dtvp-sub-download" aria-controls="dtvp-sub-download-panel" aria-selected="true">Скачать</button><button type="button" role="tab" id="dtvp-sub-queue" aria-controls="dtvp-sub-queue-panel" aria-selected="false" tabindex="-1">Очередь<span data-badge hidden></span></button></div>'
+    + '<form id="dtvp-sub-download-panel" role="tabpanel" aria-labelledby="dtvp-sub-download"><p data-away hidden>Откройте страницу тайтла, чтобы выбрать серии.</p><div data-picker><p data-title></p><div class="dtvp-download-grid"><div><label class="dtvp-field">Качество<select name="quality"><option value="max">Макс</option><option value="1080">1080p</option><option value="720">720p</option><option value="480">480p</option></select></label><fieldset class="dtvp-skip"><legend>Опенинг и эндинг ' + tip('dtvp-skip-help', 'Как отмечается и вырезается опенинг и эндинг') + '</legend><div id="dtvp-skip-help" class="dtvp-bubble" hidden><ul><li><b>Отметить главами</b> — ничего не удаляет, только добавляет главы «Опенинг» и «Эндинг» (видны в mpv, VLC, MPC-HC).</li><li><b>Вырезать опенинг</b> — убирает опенинг из файла.</li><li><b>Вырезать эндинг</b> — убирает эндинг из файла.</li></ul><p>Режется без перекодирования, поэтому по краям может остаться до 10 секунд. Работает, где сайт разметил опенинг и эндинг; стрелка в плеере качает с этими же настройками.</p></div><label><input type="checkbox" name="marks">Отметить главами</label><label><input type="checkbox" name="cutOpening">Вырезать опенинг</label><label><input type="checkbox" name="cutEnding">Вырезать эндинг</label></fieldset></div><fieldset class="dtvp-episodes"><legend>Серии</legend><div class="dtvp-episode-tools"><span data-count></span><button type="button" data-all>Все</button><button type="button" data-none>Снять</button></div><div class="dtvp-episode-list"></div></fieldset></div><div class="dtvp-actions">' + tip('dtvp-download-help', 'Как сохраняются серии') + '<button type="submit" class="dtvp-primary">Скачать</button><small id="dtvp-download-help" class="dtvp-bubble" hidden>MP4 · Серии качаются по одной. Во время загрузки можно добавлять серии и закрыть настройки: прогресс виден в углу. На ПК — в выбранную папку. В Safari каждую серию нужно сохранить, прежде чем начнётся следующая. При доступном временном хранилище лимита 256 МБ нет.</small></div></div></form>'
+    + '<section id="dtvp-sub-queue-panel" class="dtvp-queue" role="tabpanel" aria-labelledby="dtvp-sub-queue" hidden><p data-empty>Очередь пуста. Выберите серии во вкладке «Скачать».</p><div class="dtvp-queue-heading" data-filled><span data-summary></span></div>' + progressMarkup + '<ul class="dtvp-tasks"></ul><div class="dtvp-task-errors"></div><div class="dtvp-queue-actions" data-filled><button type="button" data-retry>Повторить ошибки</button><button type="button" data-clear>Очистить список</button><button type="button" data-stop>Остановить</button></div></section>'
+    + '<p role="status" aria-live="polite"></p><div class="dtvp-actions dtvp-handoff"><a data-save hidden>Скачать файл</a><button type="button" data-next hidden>Продолжить</button></div>';
   const toast = document.createElement('div'); toast.id = 'dubtv-plus-download-progress'; toast.hidden = true;
   toast.innerHTML = '<div class="dtvp-transfer-title">Скачивание серий</div>' + progressMarkup + '<div role="status" aria-live="polite"></div><div class="dtvp-transfer-actions"><a hidden>Скачать файл</a><button type="button" data-next hidden>Продолжить</button><button type="button" data-show>Очередь</button><button type="button" data-close>Закрыть</button></div>';
   const style = document.createElement('style');
   style.textContent = '#dubtv-plus-download-progress{position:fixed;top:16px;right:16px;z-index:10002;width:min(360px,calc(100vw - 32px));box-sizing:border-box;background:var(--color-surface,#141418);color:var(--color-text-primary,#f0f0f0);border:1px solid var(--color-border,#2a2a32);font:13px/1.5 system-ui;box-shadow:0 4px 24px #0006}#dubtv-plus-download-progress a{display:block;color:var(--color-primary-light,#f08a73);}#dubtv-plus-download-progress button{display:block;background:var(--color-surface-hover,#1c1c22);color:inherit;border:0;border-radius:6px;padding:6px 10px;font:inherit;cursor:pointer}#dubtv-plus-download-progress :focus-visible{outline:2px solid #f08a73;outline-offset:2px}';
   style.textContent += `
-    #dubtv-plus-download-progress [hidden]{display:none!important}
+    #dubtv-plus-download-progress [hidden],#dubtv-plus-download [hidden]{display:none!important}
     #dubtv-plus-download-progress .dtvp-transfer-actions{flex-wrap:wrap}
-    #dubtv-plus-download-open{display:inline-flex;align-items:center;gap:8px;font-weight:600;margin-top:6px}#dubtv-plus-download-open[hidden]{display:none!important}
-    #dubtv-plus-download .dtvp-skip{border:0;padding:0;margin:14px 0 0;min-width:0}#dubtv-plus-download .dtvp-skip legend{padding:0}#dubtv-plus-download .dtvp-skip div{display:flex;flex-wrap:wrap;gap:0 20px}#dubtv-plus-download .dtvp-skip label{margin:10px 0;gap:8px;cursor:pointer}#dubtv-plus-download .dtvp-skip small{display:block;color:var(--color-text-secondary,#9a9aaa);font-size:12px;line-height:1.5}
-    #dubtv-plus-download .dtvp-episodes{border:0;padding:0;margin:14px 0 0;min-width:0}#dubtv-plus-download .dtvp-episodes legend{padding:0;margin-bottom:8px}
-    #dubtv-plus-download .dtvp-episode-tools{display:flex;align-items:center;gap:8px;margin-bottom:8px}#dubtv-plus-download .dtvp-episode-tools [data-count]{flex:1;color:var(--color-text-secondary,#9a9aaa);font-size:12px}#dubtv-plus-download .dtvp-episode-tools button{padding:6px 10px;font-size:12px}
-    #dubtv-plus-download .dtvp-episode-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:0 12px;max-height:220px;overflow:auto;padding:4px 12px;background:var(--color-background,#0a0a0c);border:1px solid var(--color-border,#2a2a32);border-radius:8px}
-    #dubtv-plus-download .dtvp-episode-list label{margin:0;padding:7px 0;gap:8px;cursor:pointer}
-    #dubtv-plus-download .dtvp-queue{margin:0 0 20px}#dubtv-plus-download .dtvp-queue[hidden]{display:none!important}
-    #dubtv-plus-download .dtvp-queue-heading{display:flex;align-items:baseline;justify-content:space-between;gap:12px}#dubtv-plus-download .dtvp-queue-heading span{color:var(--color-text-secondary,#9a9aaa);font-size:12px}
-    #dubtv-plus-download .dtvp-tasks{list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0;padding:0;max-height:132px;overflow:auto}
-    #dubtv-plus-download .dtvp-tasks li{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:99px;background:var(--color-surface-hover,#1c1c22);font-size:12px;white-space:nowrap}
-    #dubtv-plus-download .dtvp-tasks li span{color:var(--color-text-secondary,#9a9aaa)}#dubtv-plus-download .dtvp-tasks li[data-status=running],#dubtv-plus-download .dtvp-tasks li[data-status=ready]{box-shadow:inset 0 0 0 1px var(--color-primary,#d6381c)}
-    #dubtv-plus-download .dtvp-tasks li[data-status=error]{background:#d6381c33}#dubtv-plus-download .dtvp-tasks li[data-status=skipped]{text-decoration:line-through;opacity:.7}
-    #dubtv-plus-download .dtvp-tasks li.dtvp-task-title{flex-basis:100%;background:none;padding:6px 0 0;font-weight:600;white-space:normal}
-    #dubtv-plus-download .dtvp-tasks button{padding:0 4px;background:none;border:0;line-height:1}
+    #dubtv-plus-download .dtvp-subtabs{display:flex;gap:20px;margin:16px 0;border-bottom:1px solid var(--color-border,#2a2a32)}
+    #dubtv-plus-download .dtvp-subtabs [role=tab]{flex:0 0 auto;padding:6px 0;margin-bottom:-1px;background:none;border:0;border-bottom:2px solid transparent;border-radius:0;color:var(--color-text-secondary,#9a9aaa);font-size:14px}
+    #dubtv-plus-download .dtvp-subtabs [aria-selected=true]{color:var(--color-text-primary,#f0f0f0);border-bottom-color:var(--color-primary,#d6381c);font-weight:600}
+    #dubtv-plus-download [data-badge]{display:inline-block;min-width:18px;margin-left:6px;padding:0 5px;border-radius:99px;background:var(--color-surface-hover,#1c1c22);font-size:11px;font-weight:400;text-align:center}
+    #dubtv-plus-download [data-title]{margin:0 0 14px;color:var(--color-text-primary,#f0f0f0);font-weight:600}
+    #dubtv-plus-download .dtvp-download-grid{display:grid;grid-template-columns:minmax(150px,max-content) minmax(0,1fr);gap:20px;align-items:start}
+    #dubtv-plus-download .dtvp-download-grid .dtvp-field{margin:0}
+    #dubtv-plus-download fieldset{border:0;padding:0;margin:0;min-width:0}#dubtv-plus-download legend{display:flex;align-items:center;gap:6px;padding:0;margin-bottom:8px}
+    #dubtv-plus-download .dtvp-skip{margin-top:16px}#dubtv-plus-download .dtvp-skip label{margin:8px 0;gap:8px;cursor:pointer}
+    #dubtv-plus-download .dtvp-tip{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:22px;height:22px;padding:0;border-radius:50%;font-size:12px;line-height:1}
+    #dubtv-plus-download .dtvp-skip,#dubtv-plus-download .dtvp-actions{position:relative}
+    #dubtv-plus-download .dtvp-bubble{position:absolute;z-index:2;display:block;width:300px;max-width:calc(100vw - 72px);padding:10px 12px;background:var(--color-surface-hover,#1c1c22);color:var(--color-text-primary,#f0f0f0);border:1px solid var(--color-border,#2a2a32);border-radius:10px;box-shadow:0 8px 24px #0009;font-size:12px;font-weight:400;line-height:1.5;text-align:left}
+    #dubtv-plus-download .dtvp-skip .dtvp-bubble{top:30px;left:0;width:340px}#dubtv-plus-download .dtvp-bubble ul{margin:0 0 8px;padding-left:18px}#dubtv-plus-download .dtvp-bubble li+li{margin-top:6px}#dubtv-plus-download .dtvp-bubble p{margin:6px 0 0;color:var(--color-text-secondary,#9a9aaa)}#dubtv-plus-download .dtvp-actions .dtvp-bubble{bottom:calc(100% + 8px);right:0}
+    #dubtv-plus-download .dtvp-episode-tools{display:flex;align-items:center;gap:8px;margin-bottom:8px}#dubtv-plus-download .dtvp-episode-tools [data-count]{flex:1;color:var(--color-text-secondary,#9a9aaa);font-size:12px}#dubtv-plus-download .dtvp-episode-tools button{padding:5px 10px;font-size:12px}
+    #dubtv-plus-download .dtvp-episode-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px;max-height:182px;overflow-y:auto;overscroll-behavior:contain;padding:8px;background:var(--color-background,#0a0a0c);border:1px solid var(--color-border,#2a2a32);border-radius:8px}
+    #dubtv-plus-download .dtvp-episode-list label{position:relative;justify-content:center;margin:0;padding:7px 0;border:1px solid var(--color-border,#2a2a32);border-radius:8px;background:var(--color-surface-hover,#1c1c22);font-size:13px;font-variant-numeric:tabular-nums;cursor:pointer}
+    #dubtv-plus-download .dtvp-episode-list input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+    #dubtv-plus-download .dtvp-episode-list .dtvp-on{background:#d6381c33;border-color:var(--color-primary,#d6381c);color:#fff;font-weight:600}
+    #dubtv-plus-download .dtvp-episode-list label:has(:focus-visible){outline:2px solid var(--color-primary-light,#f08a73);outline-offset:2px}
+    #dubtv-plus-download .dtvp-actions{margin-top:16px}#dubtv-plus-download .dtvp-handoff{margin:0}
+    #dubtv-plus-download .dtvp-queue-heading{color:var(--color-text-secondary,#9a9aaa);font-size:12px}
+    #dubtv-plus-download .dtvp-tasks{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0;padding:6px 6px 0 0;max-height:182px;overflow-y:auto;overscroll-behavior:contain}
+    #dubtv-plus-download .dtvp-tasks li{position:relative;min-width:40px;padding:5px 10px;border-radius:99px;background:var(--color-surface-hover,#1c1c22);font-size:13px;font-variant-numeric:tabular-nums;text-align:center;cursor:default}
+    #dubtv-plus-download .dtvp-tasks li[data-status=running],#dubtv-plus-download .dtvp-tasks li[data-status=ready]{background:#d6381c1a;color:var(--color-primary-light,#f08a73);box-shadow:inset 0 0 0 1px var(--color-primary,#d6381c)}
+    #dubtv-plus-download .dtvp-tasks li[data-status=done]{background:#2e7d3233;color:#8fd19e}#dubtv-plus-download .dtvp-tasks li[data-status=error]{background:#d6381c33}#dubtv-plus-download .dtvp-tasks li[data-status=skipped]{text-decoration:line-through;opacity:.6}
+    #dubtv-plus-download .dtvp-tasks li.dtvp-task-title{flex-basis:100%;min-width:0;padding:6px 0 0;background:none;font-weight:600;text-align:left}
+    #dubtv-plus-download .dtvp-tasks button{position:absolute;top:-6px;right:-6px;width:18px;height:18px;padding:0;border-radius:50%;background:var(--color-primary,#d6381c);color:#fff;font-size:11px;line-height:18px;opacity:0;pointer-events:none}
+    #dubtv-plus-download .dtvp-tasks li:hover button,#dubtv-plus-download .dtvp-tasks li:focus-within button{opacity:1;pointer-events:auto}
+    #dubtv-plus-download .dtvp-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
     #dubtv-plus-download .dtvp-task-errors p{margin:10px 0 0;font-size:12px;line-height:1.5}#dubtv-plus-download .dtvp-task-errors button{margin:6px 8px 0 0;padding:4px 10px;font-size:12px}
-    #dubtv-plus-download .dtvp-queue-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}#dubtv-plus-download .dtvp-queue-actions button{padding:6px 10px;font-size:12px}
-    #dubtv-plus-download .dtvp-download-note{font-size:12px;margin:16px 0 0;line-height:1.6}
-    #dubtv-plus-download [data-title]{margin-bottom:20px}
-    .dtvp-transfer{padding:16px;background:var(--color-background,#0a0a0c);border:1px solid var(--color-border,#2a2a32);border-radius:10px;margin-top:8px}
+    #dubtv-plus-download .dtvp-queue-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}#dubtv-plus-download .dtvp-queue-actions button{padding:6px 10px;font-size:12px}
+    @media(max-width:480px){#dubtv-plus-download .dtvp-download-grid{grid-template-columns:minmax(0,1fr)}}
+    .dtvp-transfer{padding:16px;background:var(--color-background,#0a0a0c);border:1px solid var(--color-border,#2a2a32);border-radius:10px;margin-top:12px}
     .dtvp-transfer[hidden]{display:none!important}.dtvp-transfer-heading,.dtvp-transfer-details,.dtvp-transfer-meter{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0}
     .dtvp-transfer-heading strong{font-size:16px;font-weight:600}.dtvp-transfer-heading [data-queue]{color:var(--color-text-secondary,#9a9aaa);font-size:12px;white-space:nowrap}
     .dtvp-transfer-details{font-size:12px;color:var(--color-text-secondary,#9a9aaa);margin-top:6px}.dtvp-transfer-meter{margin-top:14px}
@@ -1116,15 +1150,48 @@ function createDownloadTools(panel) {
     #dubtv-plus-download-progress [role=status]{margin-top:12px;color:var(--color-text-secondary,#9a9aaa);font-size:12px}#dubtv-plus-download-progress [role=status]:empty{display:none}
     #dubtv-plus-download-progress .dtvp-transfer-actions{display:flex;align-items:center;justify-content:flex-end;gap:12px;margin-top:16px}#dubtv-plus-download-progress .dtvp-transfer-actions button,#dubtv-plus-download-progress .dtvp-transfer-actions a{margin:0}
   `;
-  document.head.append(style); document.body.append(dialog, toast);
-  const episodeChoice = dialog.querySelector('.dtvp-episodes');
+  document.head.append(style); panel.append(view); document.body.append(toast);
+  const host = panel.closest('dialog');
+  // The tab counts as open only while it is the selected tab of open settings.
+  const visible = () => !panel.hidden && (host?.open ?? true);
+  const subtabs = [...view.querySelectorAll('.dtvp-subtabs [role=tab]')];
+  function showSub(name) {
+    for (const tab of subtabs) {
+      const on = tab.id === `dtvp-sub-${name}`;
+      tab.setAttribute('aria-selected', String(on)); tab.tabIndex = on ? 0 : -1;
+      view.querySelector('#' + tab.getAttribute('aria-controls')).hidden = !on;
+    }
+  }
+  for (const tab of subtabs) tab.onclick = () => showSub(tab.id.slice(9));
+  view.querySelector('.dtvp-subtabs').addEventListener('keydown', event => {
+    if (!['ArrowLeft','ArrowRight'].includes(event.key)) return;
+    event.preventDefault();
+    const other = subtabs[(subtabs.indexOf(event.target) + 1) % 2]; other.click(); other.focus();
+  });
+  // A «?» opens one bubble; a tap anywhere else, Esc or leaving the tab closes it.
+  let openTip;
+  function closeTip() { if (!openTip) return; openTip.hidden = true; view.querySelector(`[aria-controls=${openTip.id}]`).setAttribute('aria-expanded', 'false'); openTip = undefined; }
+  for (const button of view.querySelectorAll('.dtvp-tip')) button.onclick = () => {
+    const note = view.querySelector('#' + button.getAttribute('aria-controls')), same = openTip === note;
+    closeTip(); if (same) return;
+    note.hidden = false; button.setAttribute('aria-expanded', 'true'); openTip = note;
+  };
+  document.addEventListener('pointerdown', event => { if (openTip && !openTip.contains(event.target) && !event.target.closest?.('.dtvp-tip')) closeTip(); }, true);
+  view.addEventListener('keydown', event => { if (event.key === 'Escape' && openTip) { event.preventDefault(); event.stopPropagation(); closeTip(); } });
+  panel.addEventListener('dtvp-show', closeTip);
+  const episodeChoice = view.querySelector('.dtvp-episodes');
   const episodeList = episodeChoice.querySelector('.dtvp-episode-list');
   const episodeBoxes = () => [...episodeList.querySelectorAll('[name=episode]')];
-  function countEpisodes() { const boxes = episodeBoxes(); episodeChoice.querySelector('[data-count]').textContent = boxes.length ? `Выбрано: ${boxes.filter(box => box.checked).length} из ${boxes.length}` : ''; controls(); }
+  function countEpisodes() {
+    const boxes = episodeBoxes();
+    for (const box of boxes) box.parentElement.classList.toggle('dtvp-on', box.checked);
+    episodeChoice.querySelector('[data-count]').textContent = boxes.length ? `Выбрано: ${boxes.filter(box => box.checked).length} из ${boxes.length}` : '';
+    controls();
+  }
   episodeList.addEventListener('change', countEpisodes);
   for (const [selector, checked] of [['[data-all]', true], ['[data-none]', false]]) episodeChoice.querySelector(selector).onclick = () => { for (const box of episodeBoxes()) box.checked = checked; countEpisodes(); };
-  const qualityChoice = dialog.querySelector('[name=quality]');
-  const skipChoice = dialog.querySelector('.dtvp-skip');
+  const qualityChoice = view.querySelector('[name=quality]');
+  const skipChoice = view.querySelector('.dtvp-skip');
   // Saved for the player arrow too; kept for this page when storage is blocked.
   let skip = {marks:false, cutOpening:false, cutEnding:false};
   try { const saved = JSON.parse(localStorage.getItem('dubtv-plus-download-skip')); for (const key in skip) if (typeof saved?.[key] === 'boolean') skip[key] = saved[key]; } catch { /* Defaults. */ }
@@ -1132,21 +1199,20 @@ function createDownloadTools(panel) {
     box.checked = skip[box.name];
     box.addEventListener('change', () => { skip = {...skip, [box.name]:box.checked}; try { localStorage.setItem('dubtv-plus-download-skip', JSON.stringify(skip)); } catch { /* Session-only choice. */ } });
   }
-  const start = dialog.querySelector('[type=submit]');
-  const close = dialog.querySelector('[data-cancel]');
-  const save = dialog.querySelector('[data-save]');
-  const next = dialog.querySelector('[data-next]');
-  const status = dialog.querySelector('[role=status]');
-  const queueBox = dialog.querySelector('.dtvp-queue');
-  const taskList = dialog.querySelector('.dtvp-tasks');
-  const errorList = dialog.querySelector('.dtvp-task-errors');
-  const [retryButton, clearButton, stopButton] = ['retry','clear','stop'].map(name => dialog.querySelector(`[data-${name}]`));
+  const start = view.querySelector('[type=submit]');
+  const save = view.querySelector('[data-save]');
+  const next = view.querySelector('[data-next]');
+  const status = view.querySelector('[role=status]');
+  const queueBadge = view.querySelector('[data-badge]');
+  const taskList = view.querySelector('.dtvp-tasks');
+  const errorList = view.querySelector('.dtvp-task-errors');
+  const [retryButton, clearButton, stopButton] = ['retry','clear','stop'].map(name => view.querySelector(`[data-${name}]`));
   const toastStatus = toast.querySelector('[role=status]');
   const toastSave = toast.querySelector('a');
   const toastNext = toast.querySelector('[data-next]');
   const toastClose = toast.querySelector('[data-close]');
   function showProgress(episode, index, total, quality, bytes, percent) {
-    for (const box of [dialog, toast].map(root => root.querySelector('.dtvp-transfer'))) {
+    for (const box of [view, toast].map(root => root.querySelector('.dtvp-transfer'))) {
       box.hidden = false;
       box.querySelector('[data-episode]').textContent = `Серия ${episode.episodeNumber}`;
       box.querySelector('[data-queue]').textContent = `${index + 1} из ${total}`;
@@ -1163,12 +1229,9 @@ function createDownloadTools(panel) {
     if (toast.parentElement !== parent) parent.append(toast);
   }
   document.addEventListener('fullscreenchange', positionToast);
-  const open = document.createElement('button');
-  open.type = 'button'; open.id = 'dubtv-plus-download-open'; open.className = 'dtvp-primary'; open.textContent = 'Скачать серии'; panel.append(open);
   const quick = document.createElement('button'); quick.type = 'button'; quick.id = 'dubtv-plus-download-current';
   quick.setAttribute('aria-label', 'Скачать текущую серию');
   quick.innerHTML = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M5 17v4h14v-4"/></svg>';
-  open.prepend(quick.firstElementChild.cloneNode(true));
   quick.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;width:36px;height:40px;flex-shrink:0';
   let release, releasePath, loading, attemptedPath, pendingSave, blobUrl, opening = 0, cachedFile, completedFile, browserHandoff=false, recoveryError='';
   // A task is one episode with the quality and OP/ED choice it was added with.
@@ -1184,7 +1247,7 @@ function createDownloadTools(panel) {
     }
     const label = draining ? 'В очередь' : 'Скачать'; if (start.textContent !== label) start.textContent = label;
     const closeLabel = pending() ? 'Остановить' : 'Закрыть'; if (toastClose.textContent !== closeLabel) toastClose.textContent = closeLabel;
-    const hidden = dialog.open || toastDismissed;
+    const hidden = visible() || toastDismissed;
     if (toast.hidden !== hidden) toast.hidden = hidden;
     if (!hidden) positionToast();
   }
@@ -1192,17 +1255,22 @@ function createDownloadTools(panel) {
   function button(text, action, label) { const element = document.createElement('button'); element.type = 'button'; element.textContent = text; if (label) element.setAttribute('aria-label', label); element.onclick = action; return element; }
   function render() {
     const count = name => tasks.filter(task => task.status === name).length;
-    queueBox.hidden = !tasks.length;
-    if (!tasks.length) for (const root of [dialog, toast]) root.querySelector('.dtvp-transfer').hidden = true;
+    view.querySelector('[data-empty]').hidden = !!tasks.length;
+    for (const element of view.querySelectorAll('[data-filled]')) element.hidden = !tasks.length;
+    const active = count('waiting') + count('running') + count('ready');
+    queueBadge.hidden = !active; queueBadge.textContent = active;
+    if (!tasks.length) for (const root of [view, toast]) root.querySelector('.dtvp-transfer').hidden = true;
     if (current) for (const label of document.querySelectorAll('#dubtv-plus-download [data-queue], #dubtv-plus-download-progress [data-queue]')) label.textContent = `${tasks.indexOf(current.task) + 1} из ${tasks.length}`;
-    dialog.querySelector('[data-summary]').textContent = tasks.length ? `Готово ${count('done')} из ${tasks.length}${count('error') ? ` · ошибок: ${count('error')}` : ''}` : '';
+    view.querySelector('[data-summary]').textContent = tasks.length ? `Готово ${count('done')} из ${tasks.length}${count('error') ? ` · ошибок: ${count('error')}` : ''}` : '';
     const titles = new Set(tasks.map(task => task.title)), items = []; let title;
     for (const task of tasks) {
       if (titles.size > 1 && task.title !== title) { const heading = document.createElement('li'); heading.className = 'dtvp-task-title'; heading.textContent = title = task.title; items.push(heading); }
       const item = document.createElement('li'), state = document.createElement('span'), number = task.episode.episodeNumber;
-      item.dataset.status = task.status; state.textContent = '· ' + STATES[task.status];
-      item.append(`Серия ${number}`, state);
-      if (task.status === 'waiting') item.append(button('✕', () => { tasks = tasks.filter(t => t !== task); render(); }, `Убрать серию ${number} из очереди`));
+      item.dataset.status = task.status; item.title = `Серия ${number} · ${STATES[task.status]}`;
+      state.className = 'dtvp-sr'; state.textContent = ` серия, ${STATES[task.status]}`;
+      item.append(String(number), state);
+      // Touch has no hover: the first tap focuses the episode and shows ✕, the second cancels it.
+      if (['waiting','running','ready'].includes(task.status)) { item.tabIndex = 0; item.onclick = () => item.focus(); item.append(button('✕', () => cancel(task), `Отменить серию ${number}`)); }
       items.push(item);
     }
     taskList.replaceChildren(...items);
@@ -1232,6 +1300,12 @@ function createDownloadTools(panel) {
     current?.controller.abort(); pendingSave?.(false); pendingSave = undefined;
     clearBlob().catch(cleanupWarning); render();
   }
+  // Cancelling the running episode aborts it like «Остановить» (its partial file is removed), but the queue goes on.
+  function cancel(task) {
+    if (task === current?.task) { current.controller.abort(); pendingSave?.(false); pendingSave = undefined; }
+    else tasks = tasks.filter(t => t !== task);
+    render();
+  }
   function retry(list) { for (const task of list) Object.assign(task, {status:'waiting', error:''}); stopped = false; toastDismissed = false; render(); drain(); }
   retryButton.onclick = () => retry(tasks.filter(task => task.status === 'error'));
   clearButton.onclick = () => { tasks = tasks.filter(task => !['done','error','skipped'].includes(task.status)); render(); };
@@ -1246,7 +1320,7 @@ function createDownloadTools(panel) {
   document.addEventListener('click', event => {
     if (!draining && !completedFile || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     const link = event.target.closest?.('a[href]');
-    if (!link || toast.contains(link) || dialog.contains(link) || link.hasAttribute('download') || link.target && link.target !== '_self') return;
+    if (!link || toast.contains(link) || view.contains(link) || link.hasAttribute('download') || link.target && link.target !== '_self') return;
     const url = new URL(link.href, location.href);
     if (!/^https?:$/.test(url.protocol) || url.href.split('#')[0] === location.href.split('#')[0]) return;
     event.preventDefault(); event.stopImmediatePropagation();
@@ -1254,10 +1328,9 @@ function createDownloadTools(panel) {
     if (!toast.hidden && !toastStatus.textContent) toastStatus.textContent = 'Пока идёт загрузка, ссылки открываются в новой вкладке.';
   }, true);
   window.addEventListener('beforeunload', event => { if (draining || completedFile) event.preventDefault(); });
-  // Closing the window never touches the queue; only «Остановить» does.
-  close.onclick = () => dialog.close();
-  dialog.addEventListener('close', () => { if (!draining) toastDismissed = true; controls(); });
-  toast.querySelector('[data-show]').onclick = () => open.click();
+  // Closing settings never touches the queue; only «Остановить» does.
+  host?.addEventListener('close', () => { closeTip(); if (!draining) toastDismissed = true; controls(); });
+  toast.querySelector('[data-show]').onclick = () => { reveal?.(); showSub('queue'); };
   toastClose.onclick = () => {
     if (pending()) stop(); else { pendingSave?.(browserHandoff); pendingSave = undefined; }
     toastDismissed = true; controls();
@@ -1285,25 +1358,28 @@ function createDownloadTools(panel) {
     })().finally(() => { clearTimeout(timer); if (loading === request) loading = undefined; controls(); });
     return request.promise;
   }
-  open.addEventListener('click', async () => {
-    const generation = ++opening;
+  // Settings send «dtvp-show» each time this tab appears; the episode list is rebuilt for the current page then.
+  panel.addEventListener('dtvp-show', async () => {
+    const generation = ++opening, path = location.pathname;
     episodeList.replaceChildren(); countEpisodes();
-    dialog.querySelector('[data-title]').textContent = ''; status.textContent = 'Загружаю список серий…'; if (!dialog.open) dialog.showModal(); render();
-    const path = location.pathname;
+    view.querySelector('[data-title]').textContent = ''; render();
+    if (!path.startsWith('/release/')) { status.textContent = lastStatus; return; }
+    status.textContent = 'Загружаю список серий…';
     try {
       const data = await prepare(true);
-      if (!dialog.open || path !== location.pathname || generation !== opening) return;
+      if (!visible() || path !== location.pathname || generation !== opening) return;
       if (!data) throw new Error('Не удалось получить список серий.');
-      dialog.querySelector('[data-title]').textContent = data.title;
+      view.querySelector('[data-title]').textContent = data.title;
       const current = currentDownloadEpisode(data) ?? data.episodes[0];
       for (const episode of data.episodes) {
         const label = document.createElement('label'), box = document.createElement('input');
         box.type = 'checkbox'; box.name = 'episode'; box.value = String(episode.episodeNumber); box.checked = episode === current;
-        label.append(box, `Серия ${episode.episodeNumber}`); episodeList.append(label);
+        box.setAttribute('aria-label', `Серия ${episode.episodeNumber}`);
+        label.append(box, String(episode.episodeNumber)); episodeList.append(label);
       }
       countEpisodes();
       status.textContent = lastStatus;
-    } catch (error) { if (dialog.open && generation === opening) status.textContent = error.name === 'AbortError' ? 'Список серий не загрузился. Попробуйте снова.' : error.message; }
+    } catch (error) { if (visible() && generation === opening) status.textContent = error.name === 'AbortError' ? 'Список серий не загрузился. Попробуйте снова.' : error.message; }
     finally { if (generation === opening) controls(); }
   });
   function browserSave(){
@@ -1435,7 +1511,7 @@ function createDownloadTools(panel) {
       throw cleanupFailed && !signal.aborted ? new Error(`${error.message} Браузер не разрешил удалить пустой файл — удалите его из папки вручную.`) : error;
     } finally { transmuxer?.dispose(); }
   }
-  dialog.querySelector('form').addEventListener('submit', event => {
+  view.querySelector('form').addEventListener('submit', event => {
     event.preventDefault();
     if (!release) return;
     const chosen = new Set(episodeBoxes().filter(box => box.checked).map(box => box.value));
@@ -1454,15 +1530,16 @@ function createDownloadTools(panel) {
     // The queue keeps its own copy of each episode, so it outlives the page it was filled on.
     if ((releasePath && releasePath !== path) || (loading && loading.path !== path)) {
       loading?.controller.abort(); release = undefined; releasePath = undefined;
-      dialog.close();
+      if (visible()) panel.dispatchEvent(new Event('dtvp-show'));
     }
-    open.hidden = !path.startsWith('/release/');
+    const away = !path.startsWith('/release/');
+    view.querySelector('[data-away]').hidden = !away; view.querySelector('[data-picker]').hidden = away;
     const video = document.querySelector('main video, #main video');
-    const badge = !open.hidden && video?.parentElement.querySelector('button[aria-label^="Качество: "]');
+    const badge = !away && video?.parentElement.querySelector('button[aria-label^="Качество: "]');
     if (badge) { quick.className = badge.className; if (quick.previousElementSibling !== badge) badge.after(quick); }
     else quick.remove();
     controls();
-    if (!open.hidden && attemptedPath !== path) prepare().catch(error => { quick.title = error.message; });
+    if (!away && attemptedPath !== path) prepare().catch(error => { quick.title = error.message; });
     if (release && releasePath === path) quick.title = 'Добавить текущую серию в очередь загрузки';
   };
 }
@@ -1794,6 +1871,7 @@ function createReleaseLayoutTools() {
     .dtvp-dialog *{box-sizing:border-box}.dtvp-dialog::backdrop{background:#0009}.dtvp-dialog h2{font-size:22px;font-weight:700;line-height:1.3;margin:0}.dtvp-dialog h3{font-size:15px;font-weight:600;line-height:1.4;margin:20px 0 12px}
     .dtvp-dialog label{display:flex;align-items:center;gap:12px;margin:14px 0;min-width:0}.dtvp-dialog .dtvp-field{display:flex;flex-direction:column;align-items:stretch;gap:8px}
     .dtvp-dialog button,.dtvp-dialog select,.dtvp-dialog input:not([type=checkbox]){background:var(--color-background,#0a0a0c);color:inherit;border:1px solid var(--color-border,#2a2a32);border-radius:8px;padding:9px 12px;font:inherit;min-width:0;max-width:100%;transition:background .15s,border-color .15s}
+    .dtvp-dialog select{appearance:none;padding-right:38px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%239a9aaa' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;background-size:12px 8px}
     .dtvp-dialog select,.dtvp-dialog input:not([type=checkbox]){width:100%}.dtvp-dialog input[type=checkbox]{appearance:auto;width:18px;height:18px;flex:0 0 18px;margin:0;accent-color:var(--color-primary,#d6381c)}.dtvp-dialog button{cursor:pointer;white-space:normal;background:var(--color-surface-hover,#1c1c22);border-color:transparent}.dtvp-dialog button:hover{background:#ffffff0d}.dtvp-dialog button:disabled{opacity:.5;cursor:default}
     .dtvp-dialog :focus-visible,#dubtv-plus-open:focus-visible,.dtvp-expand:focus-visible{outline:2px solid var(--color-primary-light,#f08a73);outline-offset:3px}
     .dtvp-dialog p{color:#9a9aaa;margin:12px 0;overflow-wrap:anywhere}.dtvp-dialog a{color:var(--color-primary-light,#f08a73);text-decoration:underline}.dtvp-dialog [hidden]{display:none!important}
@@ -1801,7 +1879,8 @@ function createReleaseLayoutTools() {
     .dtvp-actions{justify-content:flex-end;margin-top:20px;flex-wrap:wrap}.dtvp-dialog .dtvp-primary{background:var(--color-primary,#d6381c);border-color:transparent;color:white}.dtvp-dialog .dtvp-primary:hover{background:#bd3018}
     .dtvp-tabs{display:flex;gap:6px;flex-wrap:wrap;padding-bottom:16px;border-bottom:1px solid var(--color-border,#2a2a32)}.dtvp-dialog [role=tab]{flex:1;padding:8px;font-size:13px;background:transparent;color:#9a9aaa}.dtvp-dialog [aria-selected=true]{background:#d6381c1a;border-color:transparent;color:var(--color-primary-light,#f08a73)}
     .dtvp-shortcuts{display:grid;grid-template-columns:max-content 1fr;gap:10px 16px}.dtvp-shortcuts dt{font-weight:600;color:var(--color-primary-light,#f08a73)}.dtvp-shortcuts dd{margin:0}
-    @media(max-width:420px){.dtvp-dialog{padding:18px}.dtvp-dialog [role=tab]{flex-basis:40%}.dtvp-heading{align-items:flex-start}}
+    .dtvp-tabs svg{display:none}.dtvp-icon-tabs .dtvp-tabs svg{display:block;margin:auto}.dtvp-icon-tabs .dtvp-tabs span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+    @media(max-width:420px){.dtvp-dialog{padding:18px}.dtvp-dialog:not(.dtvp-icon-tabs) .dtvp-tabs [role=tab]{flex-basis:30%}.dtvp-heading{align-items:flex-start}}
     #dubtv-plus-remaining{display:block;font:11px system-ui;color:white;white-space:nowrap;padding:0}
     #dubtv-plus-remaining[hidden]{display:none!important}
     #dubtv-plus-undo{position:absolute;bottom:95px;left:16px;z-index:35;padding:9px 12px;background:#141418ee;color:#fff;border:1px solid var(--color-border,#2a2a32);border-radius:6px;font:14px system-ui;cursor:pointer}
@@ -1825,23 +1904,28 @@ function createReleaseLayoutTools() {
   settings.innerHTML = '<div class="dtvp-heading"><h2><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4Ij4KICA8cmVjdCB3aWR0aD0iMTI4IiBoZWlnaHQ9IjEyOCIgcng9IjI4IiBmaWxsPSIjMTgxODFjIi8+CiAgPGcgZm9udC1mYW1pbHk9IkFyaWFsLHNhbnMtc2VyaWYiIGZvbnQtd2VpZ2h0PSI5MDAiIGZvbnQtc2l6ZT0iMzkiIHRleHQtYW5jaG9yPSJtaWRkbGUiPgogICAgPGcgZmlsbD0iI2I4M2IyYiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMiAzKSI+PHRleHQgeD0iNjQiIHk9IjU2Ij5EVUI8L3RleHQ+PHRleHQgeD0iNDgiIHk9Ijk2Ij5UVjwvdGV4dD48L2c+CiAgICA8ZyBmaWxsPSIjZjRmMmVlIj48dGV4dCB4PSI2NCIgeT0iNTYiPkRVQjwvdGV4dD48dGV4dCB4PSI0OCIgeT0iOTYiPlRWPC90ZXh0PjwvZz4KICA8L2c+CiAgPHBhdGggZD0iTTk2IDcwdjI2bS0xMy0xM2gyNiIgc3Ryb2tlPSIjZmY2ODQyIiBzdHJva2Utd2lkdGg9IjgiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8L3N2Zz4K" alt="">Настройки</h2></div><div class="dtvp-tabs" role="tablist" aria-label="Разделы настроек"></div>';
   settings.querySelector('.dtvp-heading').append(button('Закрыть', () => settings.close()));
   const panels = {};
-  for (const [id, title] of [['player','Плеер'],['interface','Интерфейс'],['library','Каталог'],['about','О скрипте']]) {
+  const tabIcons = {player:'<path d="M7 4v16l13-8z"/>', interface:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/>', library:'<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>', downloads:'<path d="M12 3v12m-5-5 5 5 5-5M5 17v4h14v-4"/>', about:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>'};
+  for (const [id, title] of [['player','Плеер'],['interface','Интерфейс'],['library','Каталог'],['downloads','Загрузки'],['about','О скрипте']]) {
     const panel = document.createElement('section');
     panel.id = `dtvp-panel-${id}`; panel.setAttribute('role','tabpanel'); panel.setAttribute('aria-labelledby',`dtvp-tab-${id}`);
     panel.hidden = id !== 'player';
     const tab = button(title, () => {
-      for (const item of settings.querySelectorAll('[role=tab]')) {
+      for (const item of settings.querySelectorAll('.dtvp-tabs [role=tab]')) {
         const selected = item === tab;
         item.setAttribute('aria-selected',String(selected)); item.tabIndex = selected ? 0 : -1;
         document.getElementById(item.getAttribute('aria-controls')).hidden = !selected;
       }
+      panel.dispatchEvent(new Event('dtvp-show'));
     });
+    tab.title = title;
+    tab.innerHTML = '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + tabIcons[id] + '</svg><span></span>';
+    tab.lastChild.textContent = title;
     tab.id = `dtvp-tab-${id}`; tab.setAttribute('role','tab'); tab.setAttribute('aria-controls',panel.id);
     tab.setAttribute('aria-selected',String(!panel.hidden)); tab.tabIndex = panel.hidden ? -1 : 0;
     settings.querySelector('[role=tablist]').append(tab); settings.append(panel); panels[id] = panel;
   }
   settings.querySelector('[role=tablist]').addEventListener('keydown', event => {
-    const tabs = Array.from(settings.querySelectorAll('[role=tab]'));
+    const tabs = Array.from(settings.querySelectorAll('.dtvp-tabs [role=tab]'));
     const index = tabs.indexOf(event.target);
     if (index < 0 || !['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
     event.preventDefault();
@@ -1868,6 +1952,7 @@ function createReleaseLayoutTools() {
   checkbox(panels.interface, 'shikimoriRip', 'Открывать Shikimori на shikimori.rip');
   checkbox(panels.interface, 'showListActions', 'Показывать «Добавить в…» на карточках', true);
   checkbox(panels.interface, 'showHideActions', 'Показывать «Не интересно» на карточках', true);
+  checkbox(panels.interface, 'tabIcons', 'Вкладки настроек только иконками');
   checkbox(panels.player, 'hotkeys', 'Горячие клавиши DubTV+', true);
   checkbox(panels.player, 'remaining', 'Реальное оставшееся время', true);
   checkbox(panels.player, 'undo', 'Предлагать отмену перемотки', true);
@@ -1881,21 +1966,23 @@ function createReleaseLayoutTools() {
   height.addEventListener('change', () => { options.height = height.value; saveOptions(); refresh(); });
   heightLabel.append(height); panels.interface.append(heightLabel);
   const help = document.createElement('div');
-  help.innerHTML = '<h3>Горячие клавиши</h3><dl class="dtvp-shortcuts"><dt>X / C</dt><dd>Скорость −0,25× / +0,25×</dd><dt>G</dt><dd>Перейти к времени</dd><dt>Shift + ← / →</dt><dd>Предыдущая / следующая серия</dd><dt>T / Esc</dt><dd>Кинотеатр / выход</dd><dt>Z</dt><dd>Отменить перемотку</dd></dl><p>Работают и с русской раскладкой. В полях ввода клавиши не перехватываются.</p>';
+  help.innerHTML = '<h3>Горячие клавиши</h3><dl class="dtvp-shortcuts"><dt>X / C</dt><dd>Скорость −0,25× / +0,25×</dd><dt>G</dt><dd>Перейти к времени</dd><dt>Shift + ← / →</dt><dd>Предыдущая / следующая серия</dd><dt>T / Esc</dt><dd>Кинотеатр / выход</dd><dt>Z</dt><dd>Отменить перемотку</dd></dl>';
   panels.player.append(help);
-  panels.about.innerHTML = '<h3>DubTV+ · 1.2.1</h3><p>Автор: <a href="https://github.com/Laynholt" target="_blank" rel="noopener noreferrer">laynholt</a></p><p>Неофициальные улучшения DubTV для Violentmonkey.</p><p><a href="https://github.com/Laynholt/dubtv-plus" target="_blank" rel="noopener noreferrer">Исходный код</a> · <a href="https://github.com/Laynholt/dubtv-plus/releases" target="_blank" rel="noopener noreferrer">Релизы</a></p><p>Обновления из релизов проверяет Violentmonkey. Настройки и скрытые тайтлы сохраняются в этом браузере.</p>';
+  panels.about.innerHTML = '<h3>DubTV+ · 1.3.0</h3><p>Автор: <a href="https://github.com/Laynholt" target="_blank" rel="noopener noreferrer">laynholt</a></p><p>Неофициальные улучшения DubTV для Violentmonkey.</p><p><a href="https://github.com/Laynholt/dubtv-plus" target="_blank" rel="noopener noreferrer">Исходный код</a> · <a href="https://github.com/Laynholt/dubtv-plus/releases" target="_blank" rel="noopener noreferrer">Релизы</a></p>';
   const report = document.createElement('a'); report.textContent='Сообщить об ошибке'; report.id='dtvp-report-bug'; report.target='_blank'; report.rel='noopener noreferrer';
-  report.href='https://github.com/Laynholt/dubtv-plus/issues/new?'+new URLSearchParams({title:'[Ошибка] ',body:'### Устройство и версии\n- Устройство:\n- ОС и версия:\n- Браузер и версия:\n- Менеджер скриптов и версия:\n- DubTV+: 1.2.1\n\n### Ссылка на тайтл или страницу\n\n### Как повторить\n1. \n2. \n\n### Ожидаемое поведение\n\n### Что происходит\n\n### Скриншоты или видео\nПрикрепите файлы к этому сообщению или добавьте ссылки.\n'});
+  // The issue form fills version, page and browser from these params; refreshed on use because the page changes without reloads.
+  const reportLink = () => { report.href='https://github.com/Laynholt/dubtv-plus/issues/new?'+new URLSearchParams({template:'bug_report.yml',version:'1.3.0',page:location.href,browser:navigator.userAgent}); };
+  reportLink(); report.addEventListener('pointerdown', reportLink); report.addEventListener('focus', reportLink);
   const sourceLinks=panels.about.querySelector('a[href$="/releases"]').parentElement;sourceLinks.append(' · ',report);
   document.body.append(settings);
-  const refreshDownloads = createDownloadTools(panels.player);
+  const refreshDownloads = createDownloadTools(panels.downloads, () => { if (!settings.open) settings.showModal(); document.getElementById('dtvp-tab-downloads').click(); });
   const refreshAutoplay = createAutoplayTools();
   const refreshReleaseLayout = createReleaseLayoutTools();
   const refreshLibrary = createLibraryTools(panels.library, options);
   let dragged = false;
   const openSettings = button('', event => {
     if (dragged && event.detail !== 0) { dragged = false; return; }
-    settings.showModal();
+    settings.showModal(); settings.querySelector('.dtvp-tabs [aria-selected=true]').click();
   });
   openSettings.innerHTML = '<img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4Ij4KICA8cmVjdCB3aWR0aD0iMTI4IiBoZWlnaHQ9IjEyOCIgcng9IjI4IiBmaWxsPSIjMTgxODFjIi8+CiAgPGcgZm9udC1mYW1pbHk9IkFyaWFsLHNhbnMtc2VyaWYiIGZvbnQtd2VpZ2h0PSI5MDAiIGZvbnQtc2l6ZT0iMzkiIHRleHQtYW5jaG9yPSJtaWRkbGUiPgogICAgPGcgZmlsbD0iI2I4M2IyYiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMiAzKSI+PHRleHQgeD0iNjQiIHk9IjU2Ij5EVUI8L3RleHQ+PHRleHQgeD0iNDgiIHk9Ijk2Ij5UVjwvdGV4dD48L2c+CiAgICA8ZyBmaWxsPSIjZjRmMmVlIj48dGV4dCB4PSI2NCIgeT0iNTYiPkRVQjwvdGV4dD48dGV4dCB4PSI0OCIgeT0iOTYiPlRWPC90ZXh0PjwvZz4KICA8L2c+CiAgPHBhdGggZD0iTTk2IDcwdjI2bS0xMy0xM2gyNiIgc3Ryb2tlPSIjZmY2ODQyIiBzdHJva2Utd2lkdGg9IjgiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8L3N2Zz4K" alt="" draggable="false">';
   openSettings.id = 'dubtv-plus-open';
@@ -1940,11 +2027,6 @@ function createReleaseLayoutTools() {
   window.addEventListener('resize', () => {
     const rect = openSettings.getBoundingClientRect(); placeButton(rect.left,rect.top);
   });
-  const positionHelp = document.createElement('p');
-  positionHelp.textContent = 'Кнопку DubTV+ можно перетаскивать. С клавиатуры: выделите её Tab и нажимайте Alt + стрелки.';
-  panels.interface.append(positionHelp, button('Вернуть кнопку на место', () => {
-    openSettings.removeAttribute('style'); delete options.buttonPosition; saveOptions();
-  }));
   const jump = document.createElement('dialog');
   jump.id = 'dubtv-plus-jump'; jump.className = 'dtvp-dialog';
   jump.setAttribute('aria-label', 'Перейти к времени');
@@ -2275,6 +2357,7 @@ function createReleaseLayoutTools() {
       activeVideo = null; settings.close(); jump.close();
       document.querySelectorAll('.dtvp-collapsed-content').forEach(e => e.classList.remove('dtvp-collapsed-content'));
     }
+    settings.classList.toggle('dtvp-icon-tabs', options.tabIcons);
     refreshLibrary(); refreshDownloads(); refreshReleaseLayout(); refreshAutoplay();refreshPageInterface();
     let navigation = document.getElementById(navigationId);
     if (!onRelease()) {
