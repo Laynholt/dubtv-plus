@@ -364,8 +364,8 @@ function createDownloadTools(panel, reveal) {
     #dubtv-plus-download .dtvp-skip{margin-top:16px}#dubtv-plus-download .dtvp-skip label{margin:8px 0;gap:8px;cursor:pointer}
     #dubtv-plus-download .dtvp-tip{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:22px;height:22px;padding:0;border-radius:50%;font-size:12px;line-height:1}
     #dubtv-plus-download .dtvp-skip,#dubtv-plus-download .dtvp-actions{position:relative}
-    #dubtv-plus-download .dtvp-bubble{position:absolute;z-index:2;display:block;width:300px;max-width:calc(100vw - 72px);padding:10px 12px;background:var(--color-surface-hover,#1c1c22);color:var(--color-text-primary,#f0f0f0);border:1px solid var(--color-border,#2a2a32);border-radius:10px;box-shadow:0 8px 24px #0009;font-size:12px;font-weight:400;line-height:1.5;text-align:left}
-    #dubtv-plus-download .dtvp-skip .dtvp-bubble{top:30px;left:0;width:340px}#dubtv-plus-download .dtvp-bubble ul{margin:0 0 8px;padding-left:18px}#dubtv-plus-download .dtvp-bubble li+li{margin-top:6px}#dubtv-plus-download .dtvp-bubble p{margin:6px 0 0;color:var(--color-text-secondary,#9a9aaa)}#dubtv-plus-download .dtvp-actions .dtvp-bubble{bottom:calc(100% + 8px);right:0}
+    #dubtv-plus-download .dtvp-bubble{position:fixed;z-index:2;display:block;width:300px;max-width:calc(100vw - 72px);padding:10px 12px;background:var(--color-surface-hover,#1c1c22);color:var(--color-text-primary,#f0f0f0);border:1px solid var(--color-border,#2a2a32);border-radius:10px;box-shadow:0 8px 24px #0009;font-size:12px;font-weight:400;line-height:1.5;text-align:left}
+    #dubtv-plus-download .dtvp-skip .dtvp-bubble{width:340px}#dubtv-plus-download .dtvp-bubble ul{margin:0 0 8px;padding-left:18px;list-style:disc outside}#dubtv-plus-download .dtvp-bubble li{display:list-item}#dubtv-plus-download .dtvp-bubble li::marker{color:var(--color-text-secondary,#9a9aaa)}#dubtv-plus-download .dtvp-bubble li+li{margin-top:6px}#dubtv-plus-download .dtvp-bubble p{margin:6px 0 0;color:var(--color-text-secondary,#9a9aaa)}
     #dubtv-plus-download .dtvp-episode-tools{display:flex;align-items:center;gap:8px;margin-bottom:8px}#dubtv-plus-download .dtvp-episode-tools [data-count]{flex:1;color:var(--color-text-secondary,#9a9aaa);font-size:12px}#dubtv-plus-download .dtvp-episode-tools button{padding:5px 10px;font-size:12px}
     #dubtv-plus-download .dtvp-episode-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px;max-height:182px;overflow-y:auto;overscroll-behavior:contain;padding:8px;background:var(--color-background,#0a0a0c);border:1px solid var(--color-border,#2a2a32);border-radius:8px}
     #dubtv-plus-download .dtvp-episode-list label{position:relative;justify-content:center;margin:0;padding:7px 0;border:1px solid var(--color-border,#2a2a32);border-radius:8px;background:var(--color-surface-hover,#1c1c22);font-size:13px;font-variant-numeric:tabular-nums;cursor:pointer}
@@ -421,10 +421,16 @@ function createDownloadTools(panel, reveal) {
     const note = view.querySelector('#' + button.getAttribute('aria-controls')), same = openTip === note;
     closeTip(); if (same) return;
     note.hidden = false; button.setAttribute('aria-expanded', 'true'); openTip = note;
+    // Fixed to the viewport so it never stretches the settings window; above the «?» when it fits.
+    const b = button.getBoundingClientRect(), w = note.offsetWidth, h = note.offsetHeight;
+    note.style.left = Math.max(8, Math.min(b.left + b.width / 2 - w / 2, innerWidth - w - 8)) + 'px';
+    note.style.top = (b.top - h - 8 >= 8 ? b.top - h - 8 : Math.max(8, Math.min(b.bottom + 8, innerHeight - h - 8))) + 'px';
   };
   document.addEventListener('pointerdown', event => { if (openTip && !openTip.contains(event.target) && !event.target.closest?.('.dtvp-tip')) closeTip(); }, true);
   view.addEventListener('keydown', event => { if (event.key === 'Escape' && openTip) { event.preventDefault(); event.stopPropagation(); closeTip(); } });
   panel.addEventListener('dtvp-show', closeTip);
+  // A fixed bubble would drift away from its «?» when the window scrolls or resizes.
+  document.addEventListener('scroll', closeTip, true); addEventListener('resize', closeTip);
   const episodeChoice = view.querySelector('.dtvp-episodes');
   const episodeList = episodeChoice.querySelector('.dtvp-episode-list');
   const episodeBoxes = () => [...episodeList.querySelectorAll('[name=episode]')];

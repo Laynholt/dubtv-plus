@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DubTV+
 // @namespace    dubtv-plus
-// @version      1.3.0
+// @version      1.3.1
 // @author       laynholt
 // @icon         data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4Ij4KICA8cmVjdCB3aWR0aD0iMTI4IiBoZWlnaHQ9IjEyOCIgcng9IjI4IiBmaWxsPSIjMTgxODFjIi8+CiAgPGcgZm9udC1mYW1pbHk9IkFyaWFsLHNhbnMtc2VyaWYiIGZvbnQtd2VpZ2h0PSI5MDAiIGZvbnQtc2l6ZT0iMzkiIHRleHQtYW5jaG9yPSJtaWRkbGUiPgogICAgPGcgZmlsbD0iI2I4M2IyYiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMiAzKSI+PHRleHQgeD0iNjQiIHk9IjU2Ij5EVUI8L3RleHQ+PHRleHQgeD0iNDgiIHk9Ijk2Ij5UVjwvdGV4dD48L2c+CiAgICA8ZyBmaWxsPSIjZjRmMmVlIj48dGV4dCB4PSI2NCIgeT0iNTYiPkRVQjwvdGV4dD48dGV4dCB4PSI0OCIgeT0iOTYiPlRWPC90ZXh0PjwvZz4KICA8L2c+CiAgPHBhdGggZD0iTTk2IDcwdjI2bS0xMy0xM2gyNiIgc3Ryb2tlPSIjZmY2ODQyIiBzdHJva2Utd2lkdGg9IjgiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8L3N2Zz4K
 // @homepageURL  https://github.com/Laynholt/dubtv-plus
@@ -1118,8 +1118,8 @@ function createDownloadTools(panel, reveal) {
     #dubtv-plus-download .dtvp-skip{margin-top:16px}#dubtv-plus-download .dtvp-skip label{margin:8px 0;gap:8px;cursor:pointer}
     #dubtv-plus-download .dtvp-tip{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:22px;height:22px;padding:0;border-radius:50%;font-size:12px;line-height:1}
     #dubtv-plus-download .dtvp-skip,#dubtv-plus-download .dtvp-actions{position:relative}
-    #dubtv-plus-download .dtvp-bubble{position:absolute;z-index:2;display:block;width:300px;max-width:calc(100vw - 72px);padding:10px 12px;background:var(--color-surface-hover,#1c1c22);color:var(--color-text-primary,#f0f0f0);border:1px solid var(--color-border,#2a2a32);border-radius:10px;box-shadow:0 8px 24px #0009;font-size:12px;font-weight:400;line-height:1.5;text-align:left}
-    #dubtv-plus-download .dtvp-skip .dtvp-bubble{top:30px;left:0;width:340px}#dubtv-plus-download .dtvp-bubble ul{margin:0 0 8px;padding-left:18px}#dubtv-plus-download .dtvp-bubble li+li{margin-top:6px}#dubtv-plus-download .dtvp-bubble p{margin:6px 0 0;color:var(--color-text-secondary,#9a9aaa)}#dubtv-plus-download .dtvp-actions .dtvp-bubble{bottom:calc(100% + 8px);right:0}
+    #dubtv-plus-download .dtvp-bubble{position:fixed;z-index:2;display:block;width:300px;max-width:calc(100vw - 72px);padding:10px 12px;background:var(--color-surface-hover,#1c1c22);color:var(--color-text-primary,#f0f0f0);border:1px solid var(--color-border,#2a2a32);border-radius:10px;box-shadow:0 8px 24px #0009;font-size:12px;font-weight:400;line-height:1.5;text-align:left}
+    #dubtv-plus-download .dtvp-skip .dtvp-bubble{width:340px}#dubtv-plus-download .dtvp-bubble ul{margin:0 0 8px;padding-left:18px;list-style:disc outside}#dubtv-plus-download .dtvp-bubble li{display:list-item}#dubtv-plus-download .dtvp-bubble li::marker{color:var(--color-text-secondary,#9a9aaa)}#dubtv-plus-download .dtvp-bubble li+li{margin-top:6px}#dubtv-plus-download .dtvp-bubble p{margin:6px 0 0;color:var(--color-text-secondary,#9a9aaa)}
     #dubtv-plus-download .dtvp-episode-tools{display:flex;align-items:center;gap:8px;margin-bottom:8px}#dubtv-plus-download .dtvp-episode-tools [data-count]{flex:1;color:var(--color-text-secondary,#9a9aaa);font-size:12px}#dubtv-plus-download .dtvp-episode-tools button{padding:5px 10px;font-size:12px}
     #dubtv-plus-download .dtvp-episode-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px;max-height:182px;overflow-y:auto;overscroll-behavior:contain;padding:8px;background:var(--color-background,#0a0a0c);border:1px solid var(--color-border,#2a2a32);border-radius:8px}
     #dubtv-plus-download .dtvp-episode-list label{position:relative;justify-content:center;margin:0;padding:7px 0;border:1px solid var(--color-border,#2a2a32);border-radius:8px;background:var(--color-surface-hover,#1c1c22);font-size:13px;font-variant-numeric:tabular-nums;cursor:pointer}
@@ -1175,10 +1175,16 @@ function createDownloadTools(panel, reveal) {
     const note = view.querySelector('#' + button.getAttribute('aria-controls')), same = openTip === note;
     closeTip(); if (same) return;
     note.hidden = false; button.setAttribute('aria-expanded', 'true'); openTip = note;
+    // Fixed to the viewport so it never stretches the settings window; above the «?» when it fits.
+    const b = button.getBoundingClientRect(), w = note.offsetWidth, h = note.offsetHeight;
+    note.style.left = Math.max(8, Math.min(b.left + b.width / 2 - w / 2, innerWidth - w - 8)) + 'px';
+    note.style.top = (b.top - h - 8 >= 8 ? b.top - h - 8 : Math.max(8, Math.min(b.bottom + 8, innerHeight - h - 8))) + 'px';
   };
   document.addEventListener('pointerdown', event => { if (openTip && !openTip.contains(event.target) && !event.target.closest?.('.dtvp-tip')) closeTip(); }, true);
   view.addEventListener('keydown', event => { if (event.key === 'Escape' && openTip) { event.preventDefault(); event.stopPropagation(); closeTip(); } });
   panel.addEventListener('dtvp-show', closeTip);
+  // A fixed bubble would drift away from its «?» when the window scrolls or resizes.
+  document.addEventListener('scroll', closeTip, true); addEventListener('resize', closeTip);
   const episodeChoice = view.querySelector('.dtvp-episodes');
   const episodeList = episodeChoice.querySelector('.dtvp-episode-list');
   const episodeBoxes = () => [...episodeList.querySelectorAll('[name=episode]')];
@@ -1968,10 +1974,10 @@ function createReleaseLayoutTools() {
   const help = document.createElement('div');
   help.innerHTML = '<h3>Горячие клавиши</h3><dl class="dtvp-shortcuts"><dt>X / C</dt><dd>Скорость −0,25× / +0,25×</dd><dt>G</dt><dd>Перейти к времени</dd><dt>Shift + ← / →</dt><dd>Предыдущая / следующая серия</dd><dt>T / Esc</dt><dd>Кинотеатр / выход</dd><dt>Z</dt><dd>Отменить перемотку</dd></dl>';
   panels.player.append(help);
-  panels.about.innerHTML = '<h3>DubTV+ · 1.3.0</h3><p>Автор: <a href="https://github.com/Laynholt" target="_blank" rel="noopener noreferrer">laynholt</a></p><p>Неофициальные улучшения DubTV для Violentmonkey.</p><p><a href="https://github.com/Laynholt/dubtv-plus" target="_blank" rel="noopener noreferrer">Исходный код</a> · <a href="https://github.com/Laynholt/dubtv-plus/releases" target="_blank" rel="noopener noreferrer">Релизы</a></p>';
+  panels.about.innerHTML = '<h3>DubTV+ · 1.3.1</h3><p>Автор: <a href="https://github.com/Laynholt" target="_blank" rel="noopener noreferrer">laynholt</a></p><p>Неофициальные улучшения DubTV для Violentmonkey.</p><p><a href="https://github.com/Laynholt/dubtv-plus" target="_blank" rel="noopener noreferrer">Исходный код</a> · <a href="https://github.com/Laynholt/dubtv-plus/releases" target="_blank" rel="noopener noreferrer">Релизы</a></p>';
   const report = document.createElement('a'); report.textContent='Сообщить об ошибке'; report.id='dtvp-report-bug'; report.target='_blank'; report.rel='noopener noreferrer';
   // The issue form fills version, page and browser from these params; refreshed on use because the page changes without reloads.
-  const reportLink = () => { report.href='https://github.com/Laynholt/dubtv-plus/issues/new?'+new URLSearchParams({template:'bug_report.yml',version:'1.3.0',page:location.href,browser:navigator.userAgent}); };
+  const reportLink = () => { report.href='https://github.com/Laynholt/dubtv-plus/issues/new?'+new URLSearchParams({template:'bug_report.yml',version:'1.3.1',page:location.href,browser:navigator.userAgent}); };
   reportLink(); report.addEventListener('pointerdown', reportLink); report.addEventListener('focus', reportLink);
   const sourceLinks=panels.about.querySelector('a[href$="/releases"]').parentElement;sourceLinks.append(' · ',report);
   document.body.append(settings);

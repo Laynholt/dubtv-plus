@@ -1,5 +1,5 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><title>Download tests</title>
-<style>body{background:#0a0a0c;color:#f0f0f0;font:14px system-ui;padding:24px}</style>
+<style>body{background:#0a0a0c;color:#f0f0f0;font:14px system-ui;padding:24px}ul{list-style:none;margin:0;padding:0}/* like the site reset */</style>
 <main><h1>Тестовый тайтл</h1><span>Серия 2</span><div><video></video><button aria-label="Качество: 720p">720p</button></div></main><dialog id="host"><section id="panel"></section></dialog><ol id="results"></ol>
 <script>
 history.replaceState(null,'','/release/download-test');
@@ -60,7 +60,10 @@ check('OP/ED explanation is hidden behind the ? button',dialog.querySelector('#d
 const gridHeight=dialog.querySelector('.dtvp-download-grid').offsetHeight;
 dialog.querySelector('.dtvp-tip').click();
 check('The ? button shows the OP/ED explanation',!dialog.querySelector('#dtvp-skip-help').hidden&&dialog.querySelector('.dtvp-tip').getAttribute('aria-expanded')==='true');
-check('The explanation floats without moving the form',dialog.querySelector('.dtvp-download-grid').offsetHeight===gridHeight&&getComputedStyle(dialog.querySelector('#dtvp-skip-help')).position==='absolute');
+check('The explanation floats without moving the form',dialog.querySelector('.dtvp-download-grid').offsetHeight===gridHeight&&getComputedStyle(dialog.querySelector('#dtvp-skip-help')).position==='fixed');
+{const tipBox=dialog.querySelector('.dtvp-tip').getBoundingClientRect(),bubble=dialog.querySelector('#dtvp-skip-help').getBoundingClientRect();
+check('The bubble sits beside its ? inside the window',(bubble.bottom<=tipBox.top||bubble.top>=tipBox.bottom)&&bubble.top>=0&&bubble.left>=0&&bubble.right<=innerWidth&&bubble.bottom<=innerHeight);
+check('The bubble list keeps its bullets',getComputedStyle(dialog.querySelector('#dtvp-skip-help ul')).listStyleType==='disc');}
 dialog.querySelectorAll('.dtvp-tip')[1].click();
 check('Another ? closes the first bubble',dialog.querySelector('#dtvp-skip-help').hidden&&!dialog.querySelector('#dtvp-download-help').hidden);
 dialog.querySelector('[data-title]').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));
